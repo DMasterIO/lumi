@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="../shared/lumi-store.js"></script>
 <style>
 :root{color-scheme:light dark;
  --bg:light-dark(#ffffff,#0d1b26);--ink:light-dark(#10202c,#e8f1f6);--muted:light-dark(#4d6272,#a3b6c3);
@@ -50,6 +51,11 @@ textarea{min-height:96px;resize:vertical}
 .top .wrap{display:flex;align-items:center;gap:12px;min-height:56px}
 .brand{font-family:Outfit;font-weight:700;font-size:20px;display:flex;gap:8px;align-items:center;margin-inline-end:auto}
 .brand svg{width:26px;height:26px}
+.lumi-link{color:#fff;text-decoration:none;font-weight:600;font-size:15px;border:2px solid rgba(255,255,255,.4);border-radius:12px;padding:6px 12px;white-space:nowrap}
+.lumi-link:hover{background:rgba(255,255,255,.12)}
+.lumi-prof{background:var(--sky);border-radius:12px;padding:12px 14px;margin:0 0 14px;font-size:15px}
+.lumi-prof a{font-weight:700}
+input[readonly]{opacity:.75;cursor:not-allowed}
 .top button{color:#fff;border-color:rgba(255,255,255,.4);background:transparent;padding:6px 12px}
 
 /* hero */
@@ -176,6 +182,7 @@ code{overflow-wrap:anywhere}
 <body>
 <header class="top"><div class="wrap">
   <div class="brand"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="18" cy="8" r="4" fill="#ffb38f"/><path d="M1 22 9 12l5 6 4-4 7 8z" fill="#fff"/></svg>Mirador</div>
+  <a class="lumi-link" id="lumiBack" href="../panel/index.html" hidden>Panel de Lumi</a>
   <claude-share id="shareTag"></claude-share>
   <button id="tPro" class="hidden" type="button">Profesional</button>
 </div></header>
@@ -217,6 +224,7 @@ code{overflow-wrap:anywhere}
   <div class="wrap"><div class="setup">
     <form class="card" id="setupForm" autocomplete="off">
       <h2>Nueva sesión</h2>
+      <div id="profBanner" hidden></div>
       <div class="row2">
         <div class="field"><label for="f-alias">Código de la persona</label><input id="f-alias" maxlength="30" placeholder="Por ejemplo, A-021" required><small class="muted">Usa un código, no el nombre.</small></div>
         <div class="field"><label for="f-age">Edad en años</label><input id="f-age" type="number" min="16" max="99" step="1" required></div>
@@ -236,7 +244,7 @@ code{overflow-wrap:anywhere}
           <label><input type="radio" name="fs" id="f-fs3" value="1.3"> Muy grande</label>
         </div>
       </div>
-      <div class="field"><label style="display:flex;gap:10px;align-items:center;font-weight:600"><input type="checkbox" id="f-save" checked style="width:20px;height:20px"> Guardar en este navegador para poder pausar y retomar</label><small class="muted">Desmárcalo en equipos compartidos: al cerrar la página se pierde la sesión.</small></div>
+      <div class="field" id="saveField"><label style="display:flex;gap:10px;align-items:center;font-weight:600"><input type="checkbox" id="f-save" checked style="width:20px;height:20px"> Guardar en este navegador para poder pausar y retomar</label><small class="muted">Desmárcalo en equipos compartidos: al cerrar la página se pierde la sesión.</small></div>
       <div class="actions"><button class="main" type="submit">Preparar y entregar el dispositivo</button><button type="button" class="ghost" id="demoBtn">Ver informe de ejemplo</button></div>
     </form>
     <div style="display:grid;gap:18px;align-content:start">
@@ -255,7 +263,7 @@ code{overflow-wrap:anywhere}
         <ul class="saved" id="instList"></ul>
         <div class="actions"><button type="button" class="ghost" id="addInst">Agregar instrumento</button><button type="button" class="ghost" id="addAsrs">Plantilla ASRS</button><button type="button" class="link" id="impInst">Importar o exportar</button></div>
       </div>
-      <div class="card">
+      <div class="card" id="savedCard">
         <h2>Sesiones en este navegador</h2>
         <ul class="saved" id="savedList"></ul>
         <div class="actions"><button type="button" class="ghost" id="clearAll">Borrar todas</button></div>
@@ -395,7 +403,10 @@ const KS = 'mirador.sessions.v1', KI = 'mirador.instruments.v1';
 const load = k => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) { return []; } };
 const saveK = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
 const S = { session: null, view: 'setup', pos: 0, steps: [], qStart: 0, inst: load(KI) };
-function persist() { const s = S.session; if (!s || s.demo) return; if (s.saveLocal) { const all = load(KS).filter(x => x.id !== s.id); all.unshift(s); saveK(KS, all.slice(0, 60)); } hot(); }
+const LS = window.LumiStore || null;
+const QP = new URLSearchParams(location.search);
+let PROFILE = null;
+function persist() { const s = S.session; if (!s || s.demo) return; if (s.profileId && LS) { LS.saveModuleSession('mirador', s, lumiSummary(s)).catch(() => toast('No se pudo guardar en el perfil')); hot(); return; } if (s.saveLocal) { const all = load(KS).filter(x => x.id !== s.id); all.unshift(s); saveK(KS, all.slice(0, 60)); } hot(); }
 function hot() { try { window.claude?.hot?.snapshot?.(() => ({ session: S.session && !S.session.saveLocal ? S.session : null, sid: S.session?.id, view: S.view, pos: S.pos, form: { a: $('#f-alias').value, g: $('#f-age').value, e: $('#f-eval').value } })); } catch (e) {} }
 
 /* ================= module defs incl. custom ================= */
@@ -498,8 +509,8 @@ $('#setupForm').onsubmit = e => {
   const mods = [...document.querySelectorAll('#modList input:checked')].map(i => i.value);
   if (!mods.length) { toast('Elige al menos un módulo'); return; }
   const custom = {}; mods.forEach(id => { const d = S.inst.find(x => x.id === id); if (d) custom[id] = JSON.parse(JSON.stringify(d)); });
-  S.session = { id: uid(), app: 'Mirador v0.1 (prototipo)', alias: $('#f-alias').value.trim(), age: +$('#f-age').value, evaluator: $('#f-eval').value.trim(), context: $('#f-ctx').value, fs: +document.querySelector('input[name=fs]:checked').value, saveLocal: $('#f-save').checked, mods, custom, startedAt: new Date().toISOString(), finishedAt: null, answers: {}, open: {}, tasks: {}, times: {}, pauses: 0, notes: '', device: { w: innerWidth, h: innerHeight, touch: matchMedia('(pointer:coarse)').matches } };
-  if (S.session.saveLocal && !saveK('mirador.test', 1)) { S.session.saveLocal = false; toast('Este navegador no permite guardar: termina la sesión sin cerrar la página'); }
+  S.session = { id: 'm' + Date.now().toString(36) + uid().slice(0, 4), app: 'Mirador v0.2 (prototipo)', profileId: PROFILE ? PROFILE.id : null, alias: $('#f-alias').value.trim(), age: +$('#f-age').value, evaluator: $('#f-eval').value.trim(), context: $('#f-ctx').value, fs: +document.querySelector('input[name=fs]:checked').value, saveLocal: PROFILE ? true : $('#f-save').checked, mods, custom, startedAt: new Date().toISOString(), finishedAt: null, answers: {}, open: {}, tasks: {}, times: {}, pauses: 0, notes: '', device: { w: innerWidth, h: innerHeight, touch: matchMedia('(pointer:coarse)').matches } };
+  if (S.session.saveLocal && !S.session.profileId && !saveK('mirador.test', 1)) { S.session.saveLocal = false; toast('Este navegador no permite guardar: termina la sesión sin cerrar la página'); }
   S.pos = 0; buildSteps(); persist(); show('resp'); renderStep();
 };
 function resume() { buildSteps(); const s = S.session; let p = 0; for (let i = 0; i < S.steps.length; i++) { if (!stepDone(S.steps[i])) { p = i; break; } p = i; } S.pos = Math.max(0, p); if (S.steps[S.pos].type === 'q' && S.steps[S.pos].i > 0) { const k = S.steps.findIndex(x => x.mod === S.steps[S.pos].mod); if (k >= 0 && S.pos - k < 2) S.pos = k; } show('resp'); renderStep(); }
@@ -624,7 +635,7 @@ function openPause() {
   hush(); abortRun(); const s = S.session; s.pauses++; persist();
   const m = modal(`<h2>Pausa</h2><p style="font-size:17px">Tómate el tiempo que necesites.${s.saveLocal ? ' Tu avance está guardado en este dispositivo.' : ''}</p><div class="actions"><button class="main" id="pGo">Seguir</button><button class="ghost" id="pStop">${s.saveLocal ? 'Seguir otro día' : 'Terminar aquí'}</button><button class="ghost" id="pPro">Profesional</button></div>`);
   m.querySelector('#pGo').onclick = () => { closeModal(); renderStep(); };
-  m.querySelector('#pStop').onclick = () => { closeModal(); if (s.saveLocal) { toast('Guardado. Se retoma desde "Sesiones en este navegador"'); S.session = null; renderSaved(); show('setup'); } else { s.finishedAt = s.finishedAt || new Date().toISOString(); s.incomplete = true; S.pos = S.steps.length - 1; renderStep(); } };
+  m.querySelector('#pStop').onclick = () => { closeModal(); if (s.profileId && LS) { toast('Guardado. Se retoma desde el perfil en el panel'); S.session = null; show('setup'); } else if (s.saveLocal) { toast('Guardado. Se retoma desde "Sesiones en este navegador"'); S.session = null; renderSaved(); show('setup'); } else { s.finishedAt = s.finishedAt || new Date().toISOString(); s.incomplete = true; S.pos = S.steps.length - 1; renderStep(); } };
   m.querySelector('#pPro').onclick = () => { closeModal(); proGate(openReport); };
 }
 function proGate(fn) { confirmBox('Esta parte es para el profesional. Muestra un resumen de todas las respuestas. ¿Continuar?', 'Abrir informe', fn); }
@@ -765,7 +776,7 @@ function respStats(s) {
 }
 
 /* ================= report ================= */
-function show(v) { S.view = v; ['setup', 'resp', 'report'].forEach(x => $('#v-' + x).classList.toggle('hidden', x !== v)); $('#tPro').classList.toggle('hidden', v !== 'resp'); if (v !== 'resp') document.documentElement.style.setProperty('--fs', 1); hot(); }
+function show(v) { S.view = v; ['setup', 'resp', 'report'].forEach(x => $('#v-' + x).classList.toggle('hidden', x !== v)); $('#tPro').classList.toggle('hidden', v !== 'resp'); if (LS) $('#lumiBack').hidden = v === 'resp'; if (v !== 'resp') document.documentElement.style.setProperty('--fs', 1); hot(); }
 $('#tPro').onclick = () => { abortRun(); hush(); proGate(openReport); };
 function openReport() { abortRun(); hush(); renderReport(); show('report'); window.scrollTo(0, 0); }
 const kpi = (label, val, hint, hotk) => `<div class="kpi ${hotk ? 'hot' : ''}"><span>${esc(label)}</span><b>${esc(val)}</b>${hint ? `<small>${esc(hint)}</small>` : ''}</div>`;
@@ -804,12 +815,13 @@ function renderReport() {
     ${body}
     <section class="sec"><h2>Notas del profesional</h2><textarea id="proNotes" placeholder="Observaciones, contexto, próximos pasos">${esc(s.notes || '')}</textarea></section>
     <section class="sec"><h2>Instrumentos y licencias</h2><ul class="note" style="color:var(--ink)">${s.mods.map(id => { const m = modDef(id, s); return `<li><b>${esc(m.title)}:</b> ${esc(m.kind === 'own' ? 'pauta de redacción propia de Mirador, sin validar.' : m.kind === 'task' ? (id === 'sart' ? 'tarea de respuesta sostenida a la atención (paradigma SART, Robertson y colegas, 1997), implementación propia sin normas.' : 'bloques de Corsi, implementación propia sin normas.') : (m.source || m.def?.source || ''))}</li>`; }).join('')}</ul></section>
-    <div class="actions noprint" id="repActions"><button class="main" data-dl="html">Descargar informe</button><button class="ghost" data-dl="csv">Descargar datos (CSV)</button><button class="ghost" data-dl="json">Descargar sesión (JSON)</button><button class="ghost" id="cpSum">Copiar resumen</button><button class="ghost" id="newSess">Nueva sesión</button>${!s.finishedAt && !s.demo ? '<button class="ghost" id="backResp">Volver al cuestionario</button>' : ''}</div>
+    <div class="actions noprint" id="repActions"><button class="main" data-dl="html">Descargar informe</button><button class="ghost" data-dl="csv">Descargar datos (CSV)</button><button class="ghost" data-dl="json">Descargar sesión (JSON)</button><button class="ghost" id="cpSum">Copiar resumen</button><button class="ghost" id="newSess">Nueva sesión</button>${s.profileId && LS ? '<button class="ghost" id="toProfile">Volver al perfil</button>' : ''}${!s.finishedAt && !s.demo ? '<button class="ghost" id="backResp">Volver al cuestionario</button>' : ''}</div>
   </div>`;
   const pn = R.querySelector('#proNotes'); pn.oninput = () => { s.notes = pn.value; clearTimeout(pn._t); pn._t = setTimeout(persist, 500); };
   R.querySelectorAll('[data-dl]').forEach(b => b.onclick = () => download(b.dataset.dl));
   R.querySelector('#cpSum').onclick = () => navigator.clipboard?.writeText(textSummary()).then(() => toast('Resumen copiado'), () => toast('No se pudo copiar aquí'));
-  R.querySelector('#newSess').onclick = () => { S.session = null; renderSaved(); show('setup'); window.scrollTo(0, 0); };
+  R.querySelector('#newSess').onclick = () => { if (s.profileId && LS) { location.href = '?perfil=' + encodeURIComponent(s.profileId); return; } S.session = null; renderSaved(); show('setup'); window.scrollTo(0, 0); };
+  R.querySelector('#toProfile')?.addEventListener('click', () => { location.href = profileHref(s.profileId); });
   R.querySelector('#backResp') && (R.querySelector('#backResp').onclick = () => { show('resp'); renderStep(); });
 }
 function itemsTable(id, s, flagFn, scaleFn) {
@@ -891,24 +903,93 @@ async function download(kind) {
   const filename = `${fileBase()}.${kind}`;
   try { const d = await Promise.race([dlP || Promise.resolve(null), new Promise(r => setTimeout(() => r(null), 4000))]); if (d) { await d.save({ filename, data }); toast('Archivo listo'); return; } }
   catch (e) { if (e && (e.code === 'declined' || e.code === 'cancelled')) return; }
+  try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: kind === 'json' ? 'application/json' : kind === 'csv' ? 'text/csv' : 'text/html' })); a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Archivo descargado'); return; } catch (e) {}
   navigator.clipboard?.writeText(data).then(() => toast('Aquí no se puede descargar: el contenido quedó copiado'), () => toast('No se pudo descargar aquí'));
 }
 
 /* ================= demo ================= */
-function demoSession() {
-  const s = { id: 'demo', demo: true, app: 'Mirador v0.1 (prototipo)', alias: 'EJEMPLO', age: 29, evaluator: '', context: 'Prueba del equipo', fs: 1, saveLocal: false, mods: ['atencion', 'infancia', 'social', 'phq9', 'gad7', 'impacto', 'sart', 'corsi'], custom: {}, startedAt: new Date(Date.now() - 31 * 60000).toISOString(), finishedAt: new Date().toISOString(), answers: {}, open: { cuesta: 'Terminar informes en el trabajo y no olvidar pagos.', ayuda: 'Las listas en el celular y salir a correr.', mas: '' }, tasks: {}, times: {}, pauses: 1, notes: 'Datos simulados para mostrar el formato.' };
+function demoSession(o = {}) {
+  const K = o.k ?? 1, end = o.date ? new Date(o.date) : new Date();
+  const s = { id: 'demo', demo: true, app: 'Mirador v0.2 (prototipo)', alias: o.alias || 'EJEMPLO', age: o.age || 29, evaluator: '', context: o.alias ? 'En consulta' : 'Prueba del equipo', fs: 1, saveLocal: false, mods: ['atencion', 'infancia', 'social', 'phq9', 'gad7', 'impacto', 'sart', 'corsi'], custom: {}, startedAt: new Date(end - 31 * 60000).toISOString(), finishedAt: end.toISOString(), answers: {}, open: { cuesta: 'Terminar informes en el trabajo y no olvidar pagos.', ayuda: 'Las listas en el celular y salir a correr.', mas: '' }, tasks: {}, times: {}, pauses: 1, notes: 'Datos simulados para mostrar el formato.' };
   const gauss = (m, d) => m + d * Math.sqrt(-2 * Math.log(Math.random() || 1e-9)) * Math.cos(2 * Math.PI * Math.random());
   const prof = { atencion: [3, 3, 2, 4, 3, 4, 4, 3, 3, 2, 3, 2, 2, 3, 2, 3, 2, 4], infancia: [2, 3, 2, 1, 1, 1, 0, 2], social: [1, 1, 2, 1, 1, 2, 1, 3, 2, 2, 2, 1, 2, 1], phq9: [1, 1, 2, 2, 1, 1, 2, 0, 0], gad7: [2, 2, 1, 2, 1, 2, 0], impacto: [3, 2, 3, 2, 2, 5] };
-  Object.entries(prof).forEach(([id, ks]) => { s.answers[id] = {}; ks.forEach((k, i) => { const v = MODS[id].scale[k].v; s.answers[id][i] = { k, v, rt: Math.round(Math.max(900, gauss(4200, 1600))), changes: Math.random() < .08 ? 1 : 0, skipped: 0 }; }); });
-  s.answers.phq9.f = { k: 1, v: 1, rt: 5200, changes: 0, skipped: 0 };
+  if (o.mods) { s.mods = o.mods.slice(); Object.keys(prof).filter(id => !s.mods.includes(id)).forEach(id => delete prof[id]); }
+  const sc = (id, k, i) => { const sl = MODS[id].scale; if (sl[k].v == null || (id === 'phq9' && i === 8) || id === 'infancia') return k; const top = sl.filter(x => x.v != null).length - 1; return Math.max(0, Math.min(top, Math.round(k * K + (Math.random() - .5) * .8))); };
+  if (o.q9 && prof.phq9) prof.phq9[8] = o.q9;
+  Object.entries(prof).forEach(([id, ks]) => { s.answers[id] = {}; ks.map((k, i) => sc(id, k, i)).forEach((k, i) => { const v = MODS[id].scale[k].v; s.answers[id][i] = { k, v, rt: Math.round(Math.max(900, gauss(4200, 1600))), changes: Math.random() < .08 ? 1 : 0, skipped: 0 }; }); });
+  if (s.answers.phq9) s.answers.phq9.f = { k: 1, v: 1, rt: 5200, changes: 0, skipped: 0 };
+  if (o.asrs != null) { const id = 'casrs'; s.mods.push(id); s.custom[id] = { id, name: 'ASRS v1.1 (6 preguntas)', source: 'Ejemplo simulado: el texto oficial de los ítems no se incluye.', instruction: '', intro: '', options: [0, 1, 2, 3, 4].map(v => ({ t: 'Opción ' + (v + 1), v })), items: [1, 2, 3, 4, 5, 6].map(n => `Pregunta ${n} (texto oficial no incluido en el ejemplo)`), scoring: 'asrs6' }; s.answers[id] = {}; [0, 1, 2, 3, 4, 5].forEach(i => { const k = i < o.asrs ? (i < 3 ? 3 : 4) : 1; s.answers[id][i] = { k, v: k, rt: 3500, changes: 0, skipped: 0 }; }); }
   const sartT = []; let seq = shuffle([].concat(...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => Array(12).fill(d))));
-  seq.forEach((d, i) => { const go = d !== 3, late = i > 54; const resp = go ? Math.random() > (late ? .07 : .03) : Math.random() < (late ? .5 : .33); const rt = resp ? Math.round(Math.max(150, go ? gauss(360 + (late ? 20 : 0), 90) : gauss(300, 60))) : null; sartT.push({ phase: 'test', trial: i + 1, digit: d, go: +go, resp: +resp, rt, correct: go ? +resp : +!resp }); });
-  s.tasks.sart = { trials: sartT, summary: sumSart(sartT) };
-  const co = []; [['directo', 6], ['inverso', 5]].forEach(([dir, span]) => { for (let len = 3; len <= span + 1; len++) for (let j = 0; j < 2; j++) co.push({ phase: 'test', dir, len, seq: '', resp: '', correct: len <= span ? +(j === 0 || Math.random() > .3) : 0, rt: 3000 + len * 600 }); });
-  s.tasks.corsi = { trials: co, summary: sumCorsi(co) };
+  seq.forEach((d, i) => { const go = d !== 3, late = i > 54; const resp = go ? Math.random() > (late ? .07 : .03) * K : Math.random() < (late ? .5 : .33) * K; const rt = resp ? Math.round(Math.max(150, go ? gauss(360 + (late ? 20 : 0), 90) : gauss(300, 60))) : null; sartT.push({ phase: 'test', trial: i + 1, digit: d, go: +go, resp: +resp, rt, correct: go ? +resp : +!resp }); });
+  if (s.mods.includes('sart')) s.tasks.sart = { trials: sartT, summary: sumSart(sartT) };
+  const co = []; [['directo', o.span ?? 6], ['inverso', (o.span ?? 6) - 1]].forEach(([dir, span]) => { for (let len = 3; len <= span + 1; len++) for (let j = 0; j < 2; j++) co.push({ phase: 'test', dir, len, seq: '', resp: '', correct: len <= span ? +(j === 0 || Math.random() > .3) : 0, rt: 3000 + len * 600 }); });
+  if (s.mods.includes('corsi')) s.tasks.corsi = { trials: co, summary: sumCorsi(co) };
   return s;
 }
 $('#demoBtn').onclick = () => { S.session = demoSession(); openReport(); };
+
+/* ================= Lumi: perfiles compartidos ================= */
+function profileHref(id) { return '../panel/index.html#/persona/' + encodeURIComponent(id); }
+/* Resumen que lee el panel. Los indicadores de tamizaje usan solo los puntos de corte publicados por los autores de cada instrumento. */
+function lumiSummary(s) {
+  const M = [], SCR = [], AL = [];
+  const add = (key, group, label, value, unit, extra) => { if (value != null && isFinite(value)) M.push(Object.assign({ key, group, label, value, unit, module: 'mirador' }, extra || {})); };
+  const MOOD = 'Ánimo y ansiedad', ADHD = 'Atención e hiperactividad (autorreporte)';
+  if (s.mods.includes('phq9')) { const p = stdScore('phq9', s); if (p.complete) { SCR.push({ id: 'phq9', label: 'PHQ-9', value: p.total, max: 27, cutoff: 10, positive: p.total >= 10, band: band(p.total, PHQ_BANDS), rule: 'Puntaje de 10 o más, punto de corte usual para depresión mayor (Kroenke y colegas, 2001)' }); add('mir.phq9', MOOD, 'PHQ-9: puntaje total', p.total, 'score', { max: 27, cutoff: 10 }); } }
+  if (s.mods.includes('gad7')) { const g = stdScore('gad7', s); if (g.complete) { SCR.push({ id: 'gad7', label: 'GAD-7', value: g.total, max: 21, cutoff: 10, positive: g.total >= 10, band: band(g.total, GAD_BANDS), rule: 'Puntaje de 10 o más, punto de corte de los autores para ansiedad generalizada (Spitzer y colegas, 2006)' }); add('mir.gad7', MOOD, 'GAD-7: puntaje total', g.total, 'score', { max: 21, cutoff: 10 }); } }
+  s.mods.filter(id => modDef(id, s)?.kind === 'custom').forEach(id => { const c = customScore(id, s); if (c.asrs && c.complete) { SCR.push({ id: 'asrs6', label: 'ASRS v1.1 (6 preguntas)', value: c.n, max: 6, cutoff: 4, positive: c.n >= 4, band: c.n >= 4 ? 'en zona sombreada 4 o más' : 'bajo 4', rule: '4 o más respuestas en zona sombreada, regla de los autores (Kessler y colegas, 2005)' }); add('mir.asrs6', ADHD, 'ASRS-6: respuestas en zona sombreada', c.n, 'score', { max: 6, cutoff: 4 }); } });
+  const GROUPS = { atencion: ADHD, infancia: 'Infancia (recuerdo propio)', social: 'Lo social, lo sensorial y las rutinas', impacto: 'Impacto en el día a día' };
+  Object.keys(GROUPS).filter(id => s.mods.includes(id)).forEach(id => { const max = MODS[id].scale.filter(x => x.v != null).length - 1; ownScore(id, s).forEach(d => add(`mir.${id}.${d.d}`, GROUPS[id], `${d.label} (pauta propia)`, d.mean, 'mean', { max })); });
+  if (s.tasks.sart) { const x = s.tasks.sart.summary, AT = 'Atención sostenida e inhibición'; add('mir.sart.com', AT, 'Tarea de atención: errores con el 3', x.comRate, 'pct'); add('mir.sart.om', AT, 'Tarea de atención: omisiones', x.omRate, 'pct'); add('mir.sart.rt', AT, 'Tarea de atención: tiempo de reacción', x.meanRT, 'ms'); add('mir.sart.cv', AT, 'Tarea de atención: variabilidad del tiempo (CV)', x.cvRT, 'ratio'); }
+  if (s.tasks.corsi) { const x = s.tasks.corsi.summary; add('mir.corsi.fwd', 'Memoria de trabajo', 'Tarea de memoria: amplitud en el mismo orden', x.fwd.span, 'n'); add('mir.corsi.bwd', 'Memoria de trabajo', 'Tarea de memoria: amplitud en orden inverso', x.bwd.span, 'n'); }
+  const q9 = s.answers.phq9?.[8];
+  if (q9 && q9.v > 0) AL.push({ id: 'phq9-item9', text: `PHQ-9, ítem 9: marcó "${PHQS[q9.k].t}" en pensamientos de muerte o de hacerse daño.`, stopped: !!s.stoppedAtSafety });
+  const complete = !!s.finishedAt && !s.incomplete;
+  return { module: 'mirador', complete, age: s.age, metrics: M, screening: SCR, alerts: AL };
+}
+function applyProfile() {
+  const p = PROFILE;
+  $('#f-alias').value = p.code; $('#f-alias').readOnly = true;
+  const a = LS.ageAt(p.birth); if (a != null) $('#f-age').value = a;
+  if (p.professional) $('#f-eval').value = p.professional;
+  $('#saveField').hidden = true; $('#savedCard').hidden = true;
+  const b = $('#profBanner'); b.hidden = false; b.className = 'lumi-prof';
+  b.innerHTML = `Sesión para <b>${esc(p.code)}</b>. Las respuestas se guardan solas en su perfil, en este navegador, y se puede retomar desde ahí. <a href="${esc(profileHref(p.id))}">Volver al perfil</a>`;
+  $('#lumiBack').href = profileHref(p.id); $('#lumiBack').textContent = 'Perfil ' + p.code;
+}
+async function makeDemoSeries(pid) {
+  const p = await LS.getProfile(pid); if (!p) return;
+  const adult = (LS.ageAt(p.birth) || 30) >= 16;
+  const plan = adult ? [[-200, 1.3, 5, 4, 0], [-110, 1.1, 6, null, 1], [-30, .7, 6, 3, 0]] : [[-90, 1.1, 5, null, 0], [-20, .8, 5, null, 0]];
+  for (const [days, k, span, asrs, q9] of plan) {
+    const date = new Date(Date.now() + days * 864e5);
+    const s = demoSession({ k, span, asrs: adult ? asrs : null, q9, date: date.toISOString(), alias: p.code, age: LS.ageAt(p.birth, date) || 30, mods: adult ? null : ['phq9', 'gad7', 'sart', 'corsi'] });
+    s.id = 'm' + date.getTime().toString(36) + Math.random().toString(36).slice(2, 5); s.profileId = pid; s.lumiDemo = true;
+    s.notes = 'Datos simulados para mostrar el panel.';
+    await LS.saveModuleSession('mirador', s, lumiSummary(s));
+  }
+}
+async function lumiInit() {
+  if (!LS) return;
+  if (S.view !== 'resp') $('#lumiBack').hidden = false;
+  const pid = QP.get('perfil'), sid = QP.get('sesion'), demo = QP.get('ejemplo');
+  try {
+    if (demo) { await makeDemoSeries(demo); parent.postMessage({ lumi: 'demo-done', module: 'mirador' }, '*'); return; }
+    const rs = QP.get('resumir');
+    if (rs) { for (const id of rs.split(',').slice(0, 50)) { const rec = await LS.getSession(id); if (rec?.data && rec.module === 'mirador') { rec.data.profileId = rec.profileId; await LS.saveModuleSession('mirador', rec.data, lumiSummary(rec.data)); } } parent.postMessage({ lumi: 'summaries-done', module: 'mirador' }, '*'); return; }
+    if (sid) {
+      const rec = await LS.getSession(sid);
+      if (rec?.data) {
+        S.session = rec.data; PROFILE = await LS.getProfile(rec.profileId);
+        if (PROFILE) { $('#lumiBack').href = profileHref(PROFILE.id); $('#lumiBack').textContent = 'Perfil ' + PROFILE.code; }
+        if (QP.get('retomar') && !rec.data.finishedAt) resume(); else openReport();
+        return;
+      }
+      toast('No se encontró esa sesión en este navegador');
+    }
+    if (pid) { PROFILE = await LS.getProfile(pid); if (PROFILE) applyProfile(); else toast('No se encontró esa persona en este navegador'); }
+  } catch (e) { console.error(e); toast('No se pudo abrir el almacenamiento local'); }
+}
 
 /* ================= boot ================= */
 function start(data) {
@@ -924,6 +1005,7 @@ function start(data) {
     if (data.view === 'resp') { buildSteps(); S.pos = Math.min(data.pos || 0, S.steps.length - 1); if (S.steps[S.pos].type === 'task') S.session.tasks[S.steps[S.pos].mod] = S.session.tasks[S.steps[S.pos].mod] || null; show('resp'); renderStep(); return; }
   }
   show('setup');
+  lumiInit();
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }

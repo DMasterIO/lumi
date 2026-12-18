@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="../shared/lumi-store.js"></script>
 <style>
 :root{color-scheme:light dark;
 --sea:#0e7c86;--deep:#0a4652;--sky:#7fd3d9;--sand:#ffe2a0;--coral:#ff6a4d;--sun:#ffc531;--leaf:#3fae6a;
@@ -63,6 +64,14 @@ section{padding:24px 0 48px}
 .saved li{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:8px 0}
 .saved li span{flex:1}
 .muted{color:var(--soft);font-size:14px}
+
+/* Lumi: perfil y navegación */
+.lumi-link{color:#fff;text-decoration:none;font-weight:700;font-size:15px;border:2px solid rgba(255,255,255,.45);border-radius:12px;padding:7px 12px;white-space:nowrap}
+.lumi-link:hover{background:rgba(255,255,255,.12)}
+body.child .lumi-link{display:none}
+.lumi-prof{background:var(--sand);color:#3a2a10;border-radius:14px;padding:12px 14px;margin:0 0 14px;font-size:15px}
+.lumi-prof a{color:inherit;font-weight:800}
+input[readonly]{background:var(--chip);cursor:not-allowed}
 
 /* child world */
 body.child{background:#0b5a66}
@@ -212,6 +221,7 @@ th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:start}
 <header class="top"><div class="wrap">
   <div class="brand" id="brand"></div>
   <div class="stars hidden" id="starbox"></div>
+  <a class="lumi-link" id="lumiBack" href="../panel/index.html" hidden>Panel de Lumi</a>
   <claude-share id="shareTag"></claude-share>
   <button id="hold" class="hidden" aria-label="Mantén presionado para abrir el menú del profesional">Adulto <i></i></button>
 </div></header>
@@ -231,9 +241,10 @@ th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:start}
     <div class="cols">
       <form class="card" id="setupForm" autocomplete="off">
         <h2>Nueva sesión</h2>
+        <div id="profBanner" hidden></div>
         <div class="row2">
           <div class="field"><label for="f-alias">Código del niño o niña</label><input id="f-alias" maxlength="30" placeholder="Por ejemplo, N-014" required><small class="muted">Usa un código, no el nombre.</small></div>
-          <div class="field"><label for="f-age">Edad en años</label><input id="f-age" type="number" min="4" max="16" step="1" required></div>
+          <div class="field"><label for="f-age">Edad en años</label><input id="f-age" type="number" min="4" max="99" step="1" required><small class="muted" id="ageNote"></small></div>
         </div>
         <div class="row2">
           <div class="field"><label for="f-eval">Profesional</label><input id="f-eval" maxlength="40" placeholder="Opcional"></div>
@@ -246,7 +257,7 @@ th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:start}
           </div>
         </div>
         <div class="field"><span style="font-weight:700">Estaciones</span><div class="games" id="gameOpts"></div></div>
-        <div class="field"><label style="display:flex;gap:10px;align-items:center;font-weight:600"><input type="checkbox" id="f-save" checked style="width:20px;height:20px"> Guardar los resultados en este navegador</label></div>
+        <div class="field" id="saveField"><label style="display:flex;gap:10px;align-items:center;font-weight:600"><input type="checkbox" id="f-save" checked style="width:20px;height:20px"> Guardar los resultados en este navegador</label></div>
         <div class="actions"><button class="main" type="submit">Comenzar la expedición</button><button type="button" class="ghost" id="demoBtn">Ver informe de ejemplo</button></div>
       </form>
       <div>
@@ -260,7 +271,7 @@ th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:start}
             <li>Al terminar, completa la pauta de observación en el informe y descárgalo.</li>
           </ol>
         </div>
-        <div class="card" style="margin-top:16px">
+        <div class="card" style="margin-top:16px" id="savedCard">
           <h2>Sesiones en este navegador</h2>
           <ul class="saved" id="savedList"></ul>
           <div class="actions"><button type="button" class="ghost" id="clearAll">Borrar todas</button></div>
@@ -452,9 +463,12 @@ function face(emo, k, look) {
 
 /* ============ state ============ */
 const KEY = 'islaBrillante.sessions.v1';
+const LS = window.LumiStore || null;
+const QP = new URLSearchParams(location.search);
+let PROFILE = null;
 const S = { session: null, screen: 'setup', form: null };
 function store() { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } }
-function persist(sess) { if (!sess || sess.demo || !sess.saveLocal) return; try { const all = store().filter(x => x.id !== sess.id); all.unshift(sess); localStorage.setItem(KEY, JSON.stringify(all.slice(0, 40))); } catch (e) {} }
+function persist(sess) { if (!sess || sess.demo) return; if (sess.profileId && LS) { LS.saveModuleSession('isla', sess, lumiSummary(sess)).catch(() => toast('No se pudo guardar en el perfil')); return; } if (!sess.saveLocal) return; try { const all = store().filter(x => x.id !== sess.id); all.unshift(sess); localStorage.setItem(KEY, JSON.stringify(all.slice(0, 40))); } catch (e) {} }
 function hotSnap() { window.claude?.hot?.snapshot?.(() => ({ session: S.session, screen: S.screen === 'game' ? 'map' : S.screen, form: readForm() })); }
 
 /* ============ off-target taps + visibility ============ */
@@ -809,8 +823,9 @@ $('#setupForm').addEventListener('submit', e => {
   e.preventDefault();
   const f = readForm();
   if (!f.games.length) { toast('Elige al menos una estación'); return; }
-  S.session = { id: 's' + Date.now().toString(36), app: 'Isla Brillante v0.1 (prototipo)', alias: f.alias.trim(), age: +f.age, evaluator: f.ev.trim(), context: f.ctx, short: f.short, saveLocal: f.save, games: f.games, startedAt: new Date().toISOString(), device: { touch: matchMedia('(pointer:coarse)').matches, w: innerWidth, h: innerHeight, ua: navigator.userAgent.slice(0, 160) }, results: {}, obs: {}, notes: '' };
+  S.session = { id: 's' + Date.now().toString(36), app: 'Isla Brillante v0.2 (prototipo)', profileId: PROFILE ? PROFILE.id : null, alias: f.alias.trim(), age: +f.age, evaluator: f.ev.trim(), context: f.ctx, short: f.short, saveLocal: PROFILE ? true : f.save, games: f.games, startedAt: new Date().toISOString(), device: { touch: matchMedia('(pointer:coarse)').matches, w: innerWidth, h: innerHeight, ua: navigator.userAgent.slice(0, 160) }, results: {}, obs: {}, notes: '' };
   beep(600, .1);
+  if (PROFILE) persist(S.session);
   renderMap(); show('map');
 });
 $('#demoBtn').onclick = () => { S.session = demoSession(); renderReport(); show('report'); };
@@ -975,6 +990,7 @@ function renderReport() {
         <button type="button" class="ghost" data-dl="json">Descargar sesión (JSON)</button>
         <button type="button" class="ghost" id="copyTxt">Copiar resumen</button>
         <button type="button" class="ghost" id="newSess">Nueva sesión</button>
+        ${s.profileId && LS ? '<button type="button" class="ghost" id="toProfile">Volver al perfil</button>' : ''}
       </div>
       ${quality.length ? `<div class="card area"><h3>Calidad de los datos</h3><ul>${quality.map(q => `<li>${esc(q)}</li>`).join('')}</ul></div>` : ''}
       ${s.games.map(id => sectionFor(id, s.results[id])).join('')}
@@ -997,7 +1013,8 @@ function renderReport() {
   rep.querySelector('#o-notes').oninput = e => { s.notes = e.target.value; persist(s); hotSnap(); };
   rep.querySelectorAll('[data-dl]').forEach(b => b.onclick = () => download(b.dataset.dl));
   rep.querySelector('#copyTxt').onclick = () => { navigator.clipboard?.writeText(textSummary()).then(() => toast('Resumen copiado'), () => toast('No se pudo copiar')); };
-  rep.querySelector('#newSess').onclick = () => { S.session = null; renderSaved(); show('setup'); };
+  rep.querySelector('#newSess').onclick = () => { if (s.profileId && LS) { location.href = '?perfil=' + encodeURIComponent(s.profileId); return; } S.session = null; renderSaved(); show('setup'); };
+  rep.querySelector('#toProfile')?.addEventListener('click', () => { location.href = profileHref(s.profileId); });
 }
 
 /* ---- exports ---- */
@@ -1042,18 +1059,78 @@ async function download(kind) {
 }
 
 /* ---- demo session (simulated data) ---- */
-function demoSession() {
-  const s = { id: 'demo', demo: true, app: 'Isla Brillante v0.1 (prototipo)', alias: 'EJEMPLO', age: 8, evaluator: '', context: 'Prueba del equipo', short: false, saveLocal: false, games: GAMES.map(g => g.id), startedAt: new Date().toISOString(), device: {}, results: {}, obs: { mov: 3, inst: 2, antic: 3, eye: 1, share: 1 }, notes: 'Datos simulados.' };
+function demoSession(o = {}) {
+  const k = o.k ?? 1, span = o.span ?? 5;
+  const s = { id: 'demo', demo: true, app: 'Isla Brillante v0.2 (prototipo)', alias: o.alias || 'EJEMPLO', age: o.age || 8, evaluator: '', context: o.alias ? 'Consulta' : 'Prueba del equipo', short: false, saveLocal: false, games: GAMES.map(g => g.id), startedAt: o.date || new Date().toISOString(), device: {}, results: {}, obs: { mov: 3, inst: 2, antic: 3, eye: 1, share: 1 }, notes: 'Datos simulados.' };
   const gauss = (m, d) => m + d * Math.sqrt(-2 * Math.log(Math.random() || 1e-9)) * Math.cos(2 * Math.PI * Math.random());
   const cpt = []; let n = 0;
-  for (let b = 1; b <= 3; b++) shuffle([...Array(27).fill('go'), ...Array(9).fill('nogo')]).forEach(c => { const go = c === 'go'; const resp = go ? Math.random() > .06 + b * .04 : Math.random() < .3; const rt = resp ? Math.round(go ? gauss(520 + b * 25, 110 + b * 25) : gauss(400, 80)) : null; cpt.push({ phase: 'test', block: b, trial: ++n, cond: c, isi: pick([1000, 1500, 2000]), resp: resp ? 1 : 0, rt: rt && Math.max(160, rt), correct: go ? +resp : +!resp, extra: Math.random() < .05 ? 1 : 0 }); });
-  const fl = Array.from({ length: 48 }, (_, i) => { const cong = i % 2 === 0, ok = Math.random() > (cong ? .04 : .16); return { phase: 'test', trial: i + 1, cond: cong ? 'congruente' : 'incongruente', target: 'R', resp: ok ? 'R' : 'L', rt: Math.round(gauss(cong ? 640 : 760, 120)), correct: +ok }; });
-  const co = []; [['adelante', 5], ['reves', 4]].forEach(([dir, span]) => { for (let len = 2; len <= span + 1; len++) for (let k = 0; k < 2; k++) { const ok = len <= span ? +(Math.random() > .2 || k === 0) : 0; co.push({ phase: 'test', dir, len, trial: co.length + 1, seq: '', resp: '', correct: ok, rt: 2000 }); } });
-  const em = []; Object.keys(EMO).forEach(e => { [1, 1, .5].forEach(k => { if (e === 'neutral' && k < 1) return; const ok = Math.random() > (k < 1 ? .35 : .1) * (e === 'miedo' || e === 'sorpresa' ? 1.6 : 1); em.push({ phase: 'test', trial: em.length + 1, cond: e, intensity: k === 1 ? 'alta' : 'baja', resp: ok ? e : (e === 'miedo' ? 'sorpresa' : 'neutral'), rt: Math.round(gauss(2300, 600)), correct: +ok }); }); });
-  const gz = []; ['cabeza', 'ojos', 'flecha'].forEach(c => Object.keys(SPOTS).forEach(d => { for (let r = 0; r < 2; r++) { const ok = Math.random() > (c === 'ojos' ? .2 : .05); gz.push({ phase: 'test', trial: gz.length + 1, cond: c, target: d, resp: ok ? d : 'L', rt: Math.round(gauss(c === 'flecha' ? 1100 : 1400, 250)), correct: +ok }); } }));
+  for (let b = 1; b <= 3; b++) shuffle([...Array(27).fill('go'), ...Array(9).fill('nogo')]).forEach(c => { const go = c === 'go'; const resp = go ? Math.random() > (.06 + b * .04) * k : Math.random() < .3 * k; const rt = resp ? Math.round(go ? gauss(520 + b * 25 * k, (110 + b * 25) * k) : gauss(400, 80)) : null; cpt.push({ phase: 'test', block: b, trial: ++n, cond: c, isi: pick([1000, 1500, 2000]), resp: resp ? 1 : 0, rt: rt && Math.max(160, rt), correct: go ? +resp : +!resp, extra: Math.random() < .05 ? 1 : 0 }); });
+  const fl = Array.from({ length: 48 }, (_, i) => { const cong = i % 2 === 0, ok = Math.random() > (cong ? .04 : .16) * k; return { phase: 'test', trial: i + 1, cond: cong ? 'congruente' : 'incongruente', target: 'R', resp: ok ? 'R' : 'L', rt: Math.round(gauss(cong ? 640 : 640 + 120 * k, 120)), correct: +ok }; });
+  const co = []; [['adelante', span], ['reves', span - 1]].forEach(([dir, span]) => { for (let len = 2; len <= span + 1; len++) for (let k = 0; k < 2; k++) { const ok = len <= span ? +(Math.random() > .2 || k === 0) : 0; co.push({ phase: 'test', dir, len, trial: co.length + 1, seq: '', resp: '', correct: ok, rt: 2000 }); } });
+  const em = []; Object.keys(EMO).forEach(e => { [1, 1, .5].forEach(k => { if (e === 'neutral' && k < 1) return; const ok = Math.random() > (k < 1 ? .35 : .1) * (e === 'miedo' || e === 'sorpresa' ? 1.6 : 1) * (o.k ?? 1); em.push({ phase: 'test', trial: em.length + 1, cond: e, intensity: k === 1 ? 'alta' : 'baja', resp: ok ? e : (e === 'miedo' ? 'sorpresa' : 'neutral'), rt: Math.round(gauss(2300, 600)), correct: +ok }); }); });
+  const gz = []; ['cabeza', 'ojos', 'flecha'].forEach(c => Object.keys(SPOTS).forEach(d => { for (let r = 0; r < 2; r++) { const ok = Math.random() > (c === 'ojos' ? .2 : .05) * k; gz.push({ phase: 'test', trial: gz.length + 1, cond: c, target: d, resp: ok ? d : 'L', rt: Math.round(gauss(c === 'flecha' ? 1100 : 1400, 250)), correct: +ok }); } }));
   const put = (id, trials, dur) => { s.results[id] = { trials, summary: G[id].summarize(trials), offTarget: Math.floor(rnd(0, 9)), hiddenEvents: 0, durationSec: dur }; };
   put('cpt', cpt, 260); put('flanker', fl, 150); put('corsi', co, 210); put('emo', em, 120); put('gaze', gz, 140);
   return s;
+}
+
+/* ============ Lumi: perfiles compartidos ============ */
+function profileHref(id) { return '../panel/index.html#/persona/' + encodeURIComponent(id); }
+/* Resumen que lee el panel. Solo describe: no hay normas ni puntos de corte. */
+function lumiSummary(s) {
+  const r = id => s.results?.[id] && !s.results[id].skipped ? s.results[id].summary : null;
+  const M = [];
+  const add = (key, group, label, value, unit) => { if (value != null && isFinite(value)) M.push({ key, group, label, value, unit, module: 'isla' }); };
+  const AT = 'Atención sostenida e inhibición', IN = 'Control de interferencia', WM = 'Memoria de trabajo', SC = 'Cognición social';
+  const c = r('cpt'); if (c) { add('isla.cpt.om', AT, 'Luciérnagas: omisiones', c.omRate, 'pct'); add('isla.cpt.com', AT, 'Luciérnagas: comisiones', c.comRate, 'pct'); add('isla.cpt.rt', AT, 'Luciérnagas: tiempo de reacción', c.meanRT, 'ms'); add('isla.cpt.cv', AT, 'Luciérnagas: variabilidad del tiempo (CV)', c.cvRT, 'ratio'); add('isla.cpt.d', AT, "Luciérnagas: discriminación d'", c.dprime, 'num'); }
+  const f = r('flanker'); if (f) { add('isla.fl.int', IN, 'Peces: efecto de interferencia', f.interferenceRT, 'ms'); add('isla.fl.acc', IN, 'Peces: precisión', f.accuracy, 'pct'); }
+  const k = r('corsi'); if (k) { add('isla.corsi.fwd', WM, 'Caracolas: amplitud hacia adelante', k.spanFwd, 'n'); add('isla.corsi.bwd', WM, 'Caracolas: amplitud al revés', k.spanBwd, 'n'); }
+  const e = r('emo'); if (e) { add('isla.emo.acc', SC, 'Caras: precisión total', e.accuracy, 'pct'); add('isla.emo.low', SC, 'Caras: expresiones sutiles', e.accLow, 'pct'); }
+  const g = r('gaze'); if (g) { add('isla.gaze.soc', SC, 'Mirada: precisión con claves sociales', g.socialAcc, 'pct'); add('isla.gaze.arrow', SC, 'Mirada: precisión con flecha', g.flecha?.acc, 'pct'); }
+  const done = s.games.filter(id => s.results[id]).length;
+  return { module: 'isla', complete: done === s.games.length, done, total: s.games.length, short: !!s.short, age: s.age, metrics: M, screening: [], alerts: [] };
+}
+function ageNote() { const a = +$('#f-age').value; $('#ageNote').textContent = a && (a < 6 || a > 12) ? 'Isla Brillante está pensada para 6 a 12 años. Fuera de ese rango, úsala como observación.' : ''; }
+$('#f-age').addEventListener('input', ageNote);
+function applyProfile() {
+  const p = PROFILE;
+  $('#f-alias').value = p.code; $('#f-alias').readOnly = true;
+  const a = LS.ageAt(p.birth); if (a != null) $('#f-age').value = a;
+  if (p.professional) $('#f-eval').value = p.professional;
+  ageNote();
+  $('#saveField').hidden = true;
+  $('#savedCard').hidden = true;
+  const b = $('#profBanner'); b.hidden = false; b.className = 'lumi-prof';
+  b.innerHTML = `Sesión para <b>${esc(p.code)}</b>. Los resultados se guardan solos en su perfil, en este navegador. <a href="${esc(profileHref(p.id))}">Volver al perfil</a>`;
+  $('#lumiBack').href = profileHref(p.id); $('#lumiBack').textContent = 'Perfil ' + p.code;
+}
+/* Datos simulados para el panel: varias sesiones de una persona de ejemplo. */
+async function makeDemoSeries(pid) {
+  const p = await LS.getProfile(pid); if (!p) return;
+  const plan = [[-240, 1.25, 4], [-150, 1.05, 5], [-45, .8, 5]];
+  for (const [days, k, span] of plan) {
+    const date = new Date(Date.now() + days * 864e5);
+    const s = demoSession({ k, span, date: date.toISOString(), alias: p.code, age: LS.ageAt(p.birth, date) || 9 });
+    s.id = 's' + date.getTime().toString(36) + Math.random().toString(36).slice(2, 5); s.profileId = pid; s.lumiDemo = true;
+    s.notes = 'Datos simulados para mostrar el panel.';
+    await LS.saveModuleSession('isla', s, lumiSummary(s));
+  }
+}
+async function lumiInit() {
+  if (!LS) return;
+  $('#lumiBack').hidden = false;
+  const pid = QP.get('perfil'), sid = QP.get('sesion'), demo = QP.get('ejemplo');
+  try {
+    if (demo) { await makeDemoSeries(demo); parent.postMessage({ lumi: 'demo-done', module: 'isla' }, '*'); return; }
+    const rs = QP.get('resumir');
+    if (rs) { for (const id of rs.split(',').slice(0, 50)) { const rec = await LS.getSession(id); if (rec?.data && rec.module === 'isla') { rec.data.profileId = rec.profileId; await LS.saveModuleSession('isla', rec.data, lumiSummary(rec.data)); } } parent.postMessage({ lumi: 'summaries-done', module: 'isla' }, '*'); return; }
+    if (sid) {
+      const rec = await LS.getSession(sid);
+      if (rec?.data) { S.session = rec.data; PROFILE = await LS.getProfile(rec.profileId); if (PROFILE) { $('#lumiBack').href = profileHref(PROFILE.id); $('#lumiBack').textContent = 'Perfil ' + PROFILE.code; } renderReport(); show('report'); return; }
+      toast('No se encontró esa sesión en este navegador');
+    }
+    if (pid) { PROFILE = await LS.getProfile(pid); if (PROFILE) applyProfile(); else toast('No se encontró esa persona en este navegador'); }
+  } catch (e) { console.error(e); toast('No se pudo abrir el almacenamiento local'); }
 }
 
 /* ============ boot ============ */
@@ -1064,6 +1141,7 @@ function start(data) {
   try { dlP = window.claude?.use ? window.claude.use('downloads').catch(() => null) : null; } catch (e) {}
   if (data.session) { S.session = data.session; if (data.screen === 'report') { renderReport(); show('report'); return; } if (data.screen === 'map') { renderMap(); show('map'); return; } }
   show('setup');
+  lumiInit();
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }
