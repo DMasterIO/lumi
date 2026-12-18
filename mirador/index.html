@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mirador</title>
+<meta name="claude:search" content="Mirador es una herramienta web para adultos que presenta cuestionarios de salud mental de forma amable: una pregunta a la vez, con barra de avance, pausas y letra grande, más dos tareas breves opcionales de atención y memoria. Un profesional prepara la sesión, la persona responde y al final aparece un informe para el profesional que se puede descargar. Se parece a un formulario conversacional o a una encuesta paso a paso.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#0d1b26);--ink:light-dark(#10202c,#e8f1f6);--muted:light-dark(#4d6272,#a3b6c3);
+ --sky:light-dark(#e3f1f8,#13293a);--lake:light-dark(#1f5f8b,#2d7bb0);--lakeD:light-dark(#174a6d,#1d5a83);
+ --sand:light-dark(#f6e8c8,#3a3326);--coral:light-dark(#e8552c,#ff7a50);--card:light-dark(#ffffff,#152a3a);
+ --line:light-dark(#cfdde6,#2b4357);--warn:light-dark(#b3261e,#ff8a80);--warnBg:light-dark(#fdecea,#3a1d1b);--fs:1}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Figtree,sans-serif;line-height:1.1;margin:0 0 .5em}
+h1{font-size:clamp(34px,6vw,52px);font-weight:700}
+h2{font-size:24px;font-weight:600}
+h3{font-size:18px;font-weight:600}
+a{color:var(--lake)}
+p{margin:0 0 .8em}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+.hidden{display:none!important}
+.muted{color:var(--muted)}
+small{font-size:13px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border-radius:12px;border:2px solid transparent;min-height:44px;padding:8px 18px;font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,label:focus-within{outline:3px solid var(--coral);outline-offset:2px}
+.main{background:var(--coral);color:#fff}
+.main:hover{filter:brightness(1.06)}
+.ghost{background:transparent;border-color:var(--line)}
+.ghost:hover{border-color:var(--lake)}
+.link{background:none;border:0;padding:6px 4px;color:var(--lake);text-decoration:underline;min-height:44px}
+input,select,textarea{width:100%;font-size:16px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg)}
+textarea{min-height:96px;resize:vertical}
+.field{margin-bottom:14px}
+.field label,.lab{display:block;font-weight:600;margin-bottom:4px}
+.row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;z-index:60;max-width:90vw}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:20;background:var(--lake);color:#fff}
+.top .wrap{display:flex;align-items:center;gap:12px;min-height:56px}
+.brand{font-family:Outfit;font-weight:700;font-size:20px;display:flex;gap:8px;align-items:center;margin-inline-end:auto}
+.brand svg{width:26px;height:26px}
+.top button{color:#fff;border-color:rgba(255,255,255,.4);background:transparent;padding:6px 12px}
+
+/* hero */
+.hero{background:var(--sky)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:28px;align-items:end;padding-top:34px}
+.hero p{font-size:17px;max-width:60ch}
+.hero .art svg{display:block;width:100%;height:auto}
+.badge{display:inline-block;background:var(--sand);color:var(--ink);padding:4px 10px;border-radius:8px;font-size:14px;font-weight:600;margin-bottom:12px}
+@media(max-width:820px){.hero .wrap{grid-template-columns:1fr}.hero .art{max-width:520px}}
+
+.setup{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;padding:26px 0 48px}
+@media(max-width:900px){.setup{grid-template-columns:1fr}}
+.mods{display:grid;gap:8px}
+.mod{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;border:2px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer}
+.mod:has(input:checked){border-color:var(--lake);background:var(--sky)}
+.mod input{width:22px;height:22px;margin:0}
+.mod b{display:block}
+.mod span{font-size:14px;color:var(--muted)}
+.mod em{font-style:normal;font-size:14px;color:var(--muted);white-space:nowrap}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 6px;margin-inline-start:6px;vertical-align:2px;background:var(--sand);color:var(--ink)}
+.tag.std{background:var(--lake);color:#fff}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg label{display:flex;gap:8px;align-items:center;border:2px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;font-weight:500}
+.seg label:has(input:checked){border-color:var(--lake);background:var(--sky)}
+.seg input{width:18px;height:18px;margin:0}
+.saved{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.saved li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding-bottom:8px}
+.saved li b{margin-inline-end:auto}
+.saved button{padding:4px 12px;min-height:40px}
+.total{font-weight:600;margin-top:10px}
+
+/* respondent */
+.resp{min-height:calc(100dvh - 56px);background:var(--sky);display:flex;flex-direction:column}
+.resp .wrap{width:100%;max-width:760px;flex:1;display:flex;flex-direction:column;padding-top:16px;padding-bottom:24px}
+.path{display:flex;align-items:center;gap:0;margin:4px 0 6px}
+.path i{flex:1;height:3px;background:var(--line)}
+.path i.done{background:var(--lake)}
+.path b{width:14px;height:14px;border-radius:50%;background:var(--bg);border:3px solid var(--line);flex:none}
+.path b.done{background:var(--lake);border-color:var(--lake)}
+.path b.cur{background:var(--coral);border-color:var(--coral);width:18px;height:18px}
+.where{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--muted);margin-bottom:10px}
+.bar{height:8px;background:var(--line);border-radius:6px;overflow:hidden;margin-bottom:22px}
+.bar i{display:block;height:100%;background:var(--lake);transition:width .3s}
+.qbox{flex:1;display:flex;flex-direction:column}
+.qframe{font-size:calc(15px * var(--fs));color:var(--muted);margin-bottom:8px}
+.qtext{font-family:Outfit;font-weight:500;font-size:calc(clamp(22px,4.6vw,30px) * var(--fs));line-height:1.25;margin:0 0 22px}
+.opts{display:grid;gap:10px}
+.opt{display:flex;align-items:center;gap:12px;width:100%;text-align:start;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px 16px;font-size:calc(18px * var(--fs));font-weight:500;min-height:56px}
+.opt:hover{border-color:var(--lake)}
+.opt kbd{font:600 13px Figtree;border:1px solid var(--line);border-radius:6px;padding:1px 7px;color:var(--muted);flex:none}
+.opt.sel{border-color:var(--coral);background:light-dark(#fff2ec,#3a241c)}
+.opt.sel kbd{border-color:var(--coral);color:var(--coral)}
+.skip{margin-top:10px;align-self:flex-start}
+.nav{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:22px}
+.nav .grow{margin-inline-start:auto}
+.panel{background:var(--card);border-radius:18px;padding:24px;border:1px solid var(--line)}
+.panel p,.panel li{font-size:calc(17px * var(--fs))}
+.panel h2{font-size:calc(26px * var(--fs))}
+.stops{list-style:none;padding:0;margin:12px 0;display:grid;gap:6px}
+.stops li{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed var(--line);padding:6px 0}
+.safety{border:2px solid var(--warn);background:var(--warnBg)}
+.safety .num{font-family:Outfit;font-size:28px;font-weight:700}
+
+/* tasks */
+.stage{container-type:size;position:relative;flex:1;min-height:360px;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.digit{position:absolute;inset:0;display:grid;place-items:center;font-family:Outfit;font-weight:600;color:var(--ink)}
+.mask{width:120px;height:120px}
+.fb{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:6px 14px;border-radius:10px;font-weight:600;white-space:nowrap}
+.tapzone{position:absolute;inset:auto 0 0 0;padding:14px;text-align:center;color:var(--muted);font-size:14px}
+.blk{position:absolute;width:min(14cqw,18cqh);aspect-ratio:1;border-radius:14px;background:var(--lake);border:0;padding:0;min-height:0;transition:background .1s}
+.blk.lit{background:var(--coral)}
+.blk.tap{background:var(--sand)}
+.blk:disabled{cursor:default;opacity:1}
+.stagemsg{position:absolute;left:0;right:0;top:12px;text-align:center;font-weight:600;color:var(--muted)}
+
+/* report */
+.rep{padding-top:26px;padding-bottom:60px}
+.rhead{background:var(--lake);color:#fff}
+.rhead .wrap{padding-top:26px;padding-bottom:22px}
+.rhead h1{font-size:clamp(28px,5vw,42px)}
+.meta{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:15px;opacity:.95}
+.alert{border:2px solid var(--warn);background:var(--warnBg);border-radius:14px;padding:14px 16px;margin-bottom:18px}
+.alert b{color:var(--warn)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;margin-bottom:22px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.kpi span{display:block;font-size:14px;color:var(--muted)}
+.kpi b{display:block;font-family:Outfit;font-size:30px;font-weight:600;line-height:1.15}
+.kpi small{color:var(--muted)}
+.kpi.hot{border-color:var(--coral);border-width:2px}
+.sec{margin-top:26px}
+.sec>h2{border-bottom:2px solid var(--line);padding-bottom:6px}
+.bars{display:grid;gap:8px;max-width:760px}
+.brow{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 4.5em;gap:10px;align-items:center;font-size:15px}
+.brow .t{height:14px;background:var(--line);border-radius:7px;overflow:hidden}
+.brow .t i{display:block;height:100%;background:var(--lake)}
+.brow .t i.hi{background:var(--coral)}
+.brow em{font-style:normal;text-align:end;font-variant-numeric:tabular-nums}
+@media(max-width:520px){.brow{grid-template-columns:minmax(0,1fr) 4em}.brow .t{grid-column:1/-1;order:3}}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:start;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted)}
+td.n{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.flag td{background:light-dark(#fff4ef,#2f211b)}
+.asrs td.sh{background:light-dark(#c9d6df,#33495b)}
+.asrs td.x{font-weight:700;text-align:center}
+.asrs td.c{text-align:center}
+.note{font-size:14px;color:var(--muted)}
+.quote{border-inline-start:4px solid var(--sand);padding:4px 12px;margin:6px 0 12px;white-space:pre-wrap}
+details{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-top:10px}
+summary{cursor:pointer;font-weight:600}
+pre,.scroll{overflow-x:auto}
+code{overflow-wrap:anywhere}
+
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(5,15,22,.55);display:grid;place-items:center;z-index:50;padding:16px}
+.modal>div{background:var(--bg);color:var(--ink);border-radius:18px;padding:22px;max-width:640px;width:100%;max-height:92dvh;overflow:auto}
+
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted)}.stack td:empty{display:none}.card{padding:16px}.panel{padding:18px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media print{.top,.noprint{display:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="brand"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="18" cy="8" r="4" fill="#ffb38f"/><path d="M1 22 9 12l5 6 4-4 7 8z" fill="#fff"/></svg>Mirador</div>
+  <claude-share id="shareTag"></claude-share>
+  <button id="tPro" class="hidden" type="button">Profesional</button>
+</div></header>
+
+<main>
+<!-- SETUP -->
+<div id="v-setup">
+  <div class="hero"><div class="wrap">
+    <div style="padding-bottom:30px">
+      <span class="badge">Para adultos · acompaña a Isla Brillante</span>
+      <h1>Cuestionarios que se responden como una conversación</h1>
+      <p>Una pregunta a la vez, con lenguaje claro, avance visible y pausas cuando hagan falta. El profesional elige qué aplicar, la persona responde a su ritmo y al final aparece un informe para el profesional.</p>
+      <p class="note" style="color:var(--ink)">Prototipo sin validar. No entrega diagnóstico: apoya la entrevista clínica y los instrumentos estandarizados. Las respuestas quedan solo en este navegador.</p>
+    </div>
+    <div class="art" aria-hidden="true">
+      <svg viewBox="0 0 600 330">
+        <rect width="600" height="330" fill="var(--sky)"/>
+        <circle cx="455" cy="88" r="42" fill="#ffb38f"/>
+        <path d="M0 190 C90 120 170 130 250 170 S420 120 600 160 V330 H0Z" fill="#9cc3dc"/>
+        <path d="M0 230 C120 180 220 200 330 215 S500 190 600 205 V330 H0Z" fill="#5e95bb"/>
+        <path d="M0 262 H600 V330 H0Z" fill="#1f5f8b"/>
+        <path d="M40 270 h120 M210 284 h90 M380 272 h140 M90 300 h70 M450 306 h80" stroke="#cfe5f2" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+        <path d="M0 330 V246 C60 236 110 236 170 250 L210 330Z" fill="#174a6d"/>
+        <g transform="translate(70 196)">
+          <rect x="0" y="40" width="110" height="9" rx="2" fill="#8a5a3c"/>
+          <rect x="6" y="49" width="7" height="40" fill="#6d4630"/><rect x="97" y="49" width="7" height="40" fill="#6d4630"/>
+          <rect x="0" y="16" width="5" height="25" fill="#8a5a3c"/><rect x="105" y="16" width="5" height="25" fill="#8a5a3c"/>
+          <rect x="0" y="14" width="110" height="5" rx="2" fill="#a06a47"/>
+          <rect x="30" y="28" width="46" height="6" rx="2" fill="#f6e8c8"/>
+          <circle cx="58" cy="0" r="8" fill="#f6e8c8"/>
+          <path d="M50 10 q8 -4 16 0 l3 20 h-22z" fill="#e8552c"/>
+        </g>
+        <path d="M300 300 q14 -10 28 0 q14 -10 28 0" stroke="#fff" stroke-width="3" fill="none" opacity=".8"/>
+        <path d="M520 140 l10 -6 10 6 M545 128 l8 -5 8 5" stroke="#174a6d" stroke-width="2.5" fill="none"/>
+      </svg>
+    </div>
+  </div></div>
+
+  <div class="wrap"><div class="setup">
+    <form class="card" id="setupForm" autocomplete="off">
+      <h2>Nueva sesión</h2>
+      <div class="row2">
+        <div class="field"><label for="f-alias">Código de la persona</label><input id="f-alias" maxlength="30" placeholder="Por ejemplo, A-021" required><small class="muted">Usa un código, no el nombre.</small></div>
+        <div class="field"><label for="f-age">Edad en años</label><input id="f-age" type="number" min="16" max="99" step="1" required></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="f-eval">Profesional</label><input id="f-eval" maxlength="40" placeholder="Opcional"></div>
+        <div class="field"><label for="f-ctx">Contexto</label><select id="f-ctx"><option>En consulta</option><option>Sala de espera</option><option>En casa, antes de la consulta</option><option>Prueba del equipo</option></select></div>
+      </div>
+      <div class="field"><span class="lab">Qué aplicar</span>
+        <div class="mods" id="modList"></div>
+        <div class="total" id="totalTime"></div>
+      </div>
+      <div class="field"><span class="lab">Tamaño de letra para la persona</span>
+        <div class="seg">
+          <label><input type="radio" name="fs" id="f-fs1" value="1" checked> Normal</label>
+          <label><input type="radio" name="fs" id="f-fs2" value="1.15"> Grande</label>
+          <label><input type="radio" name="fs" id="f-fs3" value="1.3"> Muy grande</label>
+        </div>
+      </div>
+      <div class="field"><label style="display:flex;gap:10px;align-items:center;font-weight:600"><input type="checkbox" id="f-save" checked style="width:20px;height:20px"> Guardar en este navegador para poder pausar y retomar</label><small class="muted">Desmárcalo en equipos compartidos: al cerrar la página se pierde la sesión.</small></div>
+      <div class="actions"><button class="main" type="submit">Preparar y entregar el dispositivo</button><button type="button" class="ghost" id="demoBtn">Ver informe de ejemplo</button></div>
+    </form>
+    <div style="display:grid;gap:18px;align-content:start">
+      <div class="card">
+        <h2>Cómo funciona</h2>
+        <ol style="padding-inline-start:20px;margin:0">
+          <li>Eliges los módulos y entregas el dispositivo. Un celular sirve; las tareas de atención y memoria funcionan mejor en tablet o computador.</li>
+          <li>La persona ve una pregunta por pantalla. Puede volver atrás, saltar una pregunta propia o pausar.</li>
+          <li>Entre módulos hay un respiro con el avance. Puede seguir otro día si la sesión quedó guardada.</li>
+          <li>Al final, tú abres el informe con el botón Profesional, agregas tus notas y lo descargas.</li>
+        </ol>
+      </div>
+      <div class="card">
+        <h2>Instrumentos propios</h2>
+        <p class="muted" style="font-size:15px">Carga un cuestionario para el que tengas licencia (pegando sus ítems y opciones) y se presentará con el mismo formato. Incluye una plantilla para el ASRS v1.1 de 6 preguntas.</p>
+        <ul class="saved" id="instList"></ul>
+        <div class="actions"><button type="button" class="ghost" id="addInst">Agregar instrumento</button><button type="button" class="ghost" id="addAsrs">Plantilla ASRS</button><button type="button" class="link" id="impInst">Importar o exportar</button></div>
+      </div>
+      <div class="card">
+        <h2>Sesiones en este navegador</h2>
+        <ul class="saved" id="savedList"></ul>
+        <div class="actions"><button type="button" class="ghost" id="clearAll">Borrar todas</button></div>
+      </div>
+    </div>
+  </div></div>
+</div>
+
+<!-- RESPONDENT -->
+<div id="v-resp" class="hidden"><div class="resp"><div class="wrap" id="respWrap"></div></div></div>
+
+<!-- REPORT -->
+<div id="v-report" class="hidden"></div>
+</main>
+<div id="modalRoot"></div>
+
+<script>
+{
+/* ================= utilities ================= */
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle = a => { const r = a.slice(); for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; };
+const now = () => performance.now();
+const mean = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : null;
+const sd = a => { if (a.length < 2) return null; const m = mean(a); return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / (a.length - 1)); };
+const fmtP = v => v == null ? '—' : Math.round(v * 100) + '%';
+const fmtMs = v => v == null ? '—' : Math.round(v) + ' ms';
+const fmt1 = v => v == null ? '—' : (Math.round(v * 10) / 10).toFixed(1).replace('.', ',');
+const uid = () => Math.random().toString(36).slice(2, 10);
+const minsTxt = s => { const m = Math.round(s / 60); return m < 1 ? 'menos de 1 min' : m + ' min'; };
+function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2800); }
+let RUN = { aborted: false };
+class Abort extends Error {}
+const sleep = ms => new Promise((res, rej) => { const run = RUN; const t = setTimeout(() => run.aborted ? rej(new Abort()) : res(), ms); (run.timers = run.timers || []).push(() => { clearTimeout(t); rej(new Abort()); }); });
+
+/* ================= voice ================= */
+let tts = null;
+try { window.claude?.use?.('tts').then(t => { tts = t; }).catch(() => {}); } catch (e) {}
+function speakWeb(text) { try { const s = window.speechSynthesis; if (!s) return; s.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'es-CL'; u.rate = .95; s.speak(u); } catch (e) {} }
+function say(text) { if (!text) return; if (tts) { tts.speak(text, { language: 'es', rate: .95 }).catch(() => speakWeb(text)); return; } speakWeb(text); }
+function hush() { try { tts?.stop?.(); } catch (e) {} try { window.speechSynthesis?.cancel(); } catch (e) {} }
+
+/* ================= content ================= */
+const FREQ = ['Nunca', 'Pocas veces', 'A veces', 'Seguido', 'Muy seguido'].map((t, v) => ({ t, v }));
+const CHILD = ['No', 'Un poco', 'Bastante', 'Mucho'].map((t, v) => ({ t, v })).concat([{ t: 'No lo sé o no lo recuerdo', v: null }]);
+const IMPACT = ['Nada', 'Poco', 'Algo', 'Bastante', 'Mucho'].map((t, v) => ({ t, v })).concat([{ t: 'No aplica', v: null }]);
+const PHQS = ['Ningún día', 'Varios días', 'Más de la mitad de los días', 'Casi todos los días'].map((t, v) => ({ t, v }));
+const PHQ_INSTR = 'Durante las últimas 2 semanas, ¿qué tan seguido ha tenido molestias debido a los siguientes problemas?';
+
+const MODS = {
+  atencion: { kind: 'own', title: 'Atención y organización', blurb: 'Concentración, olvidos, tiempo, inquietud y emociones', secs: 300,
+    intro: 'Estas preguntas son sobre cómo te organizas, te concentras y manejas el tiempo. Muchas personas se reconocen en algunas: no hay respuestas buenas ni malas.',
+    frame: 'Piensa en los últimos 6 meses.', scale: FREQ, skippable: true,
+    domains: { aten: 'Atención', org: 'Organización y tiempo', inq: 'Inquietud e impulsividad', emo: 'Regulación emocional', foco: 'Hiperconcentración' },
+    items: [
+      ['aten', 'Me cuesta mantener la atención en lo que leo o escucho cuando el tema no me interesa mucho.'],
+      ['aten', 'Pierdo el hilo de conversaciones o reuniones y tengo que pedir que me repitan.'],
+      ['aten', 'Cometo errores por descuido en cosas que sé hacer bien.'],
+      ['aten', 'Se me olvidan citas, pagos o encargos si no los anoto.'],
+      ['aten', 'Pierdo o dejo olvidadas cosas como las llaves, documentos o el celular.'],
+      ['aten', 'Me distraigo con ruidos, notificaciones o mis propios pensamientos.'],
+      ['org', 'Dejo para el último momento tareas importantes, aunque quiera empezarlas antes.'],
+      ['org', 'Calculo mal cuánto tiempo me va a tomar algo.'],
+      ['org', 'Empiezo varias cosas a la vez y me cuesta terminarlas.'],
+      ['org', 'Me cuesta ordenar los pasos de una tarea larga.'],
+      ['inq', 'Siento inquietud por dentro cuando tengo que estar sin moverme mucho rato.'],
+      ['inq', 'Muevo las manos o los pies, o me levanto, cuando debería quedarme en mi asiento.'],
+      ['inq', 'Interrumpo a otras personas o termino sus frases.'],
+      ['inq', 'Tomo decisiones o hago compras por impulso y después me arrepiento.'],
+      ['inq', 'Me cuesta esperar mi turno, por ejemplo en una fila o en una conversación.'],
+      ['emo', 'Mis emociones suben rápido y me cuesta volver a la calma.'],
+      ['emo', 'Me frustro con facilidad cuando algo no sale como esperaba.'],
+      ['foco', 'Cuando algo me interesa mucho, me concentro tanto que pierdo la noción del tiempo.']
+    ] },
+  infancia: { kind: 'own', title: 'Cuando eras niño o niña', blurb: 'Recuerdos de antes de los 12 años', secs: 150,
+    intro: 'Ahora piensa en tu infancia, antes de los 12 años. Está bien si no recuerdas algo: puedes elegir "No lo sé".',
+    frame: 'Antes de los 12 años…', scale: CHILD, skippable: false,
+    domains: { tdah: 'Atención e inquietud en la infancia', tea: 'Lo social y lo sensorial en la infancia', otro: 'Comentarios de otros' },
+    items: [
+      ['tdah', 'Me costaba poner atención en clases o terminar las tareas.'],
+      ['tdah', 'Me retaban por distraerme, perder cosas u olvidar materiales.'],
+      ['tdah', 'Me movía mucho o me costaba quedarme en mi asiento.'],
+      ['tdah', 'Hablaba mucho o interrumpía.'],
+      ['tea', 'Me costaba hacer o mantener amistades.'],
+      ['tea', 'Tenía intereses muy intensos o rutinas que me molestaba cambiar.'],
+      ['tea', 'Ciertos ruidos, texturas, ropas o comidas me resultaban muy difíciles.'],
+      ['otro', 'Algún profesor, profesora o familiar comentó que algo en mí era distinto.']
+    ] },
+  social: { kind: 'own', title: 'Lo social, lo sensorial y las rutinas', blurb: 'Conversaciones, cambios, ruidos y energía social', secs: 240,
+    intro: 'Estas preguntas son sobre cómo vives las conversaciones, los cambios y los estímulos del ambiente. Responde pensando en cómo eres en general.',
+    frame: 'En general, en tu vida adulta.', scale: FREQ, skippable: true,
+    domains: { com: 'Comunicación social', flex: 'Flexibilidad y rutinas', sens: 'Sensibilidad sensorial', cam: 'Camuflaje y energía social' },
+    items: [
+      ['com', 'En conversaciones de más de dos personas me cuesta saber cuándo hablar.'],
+      ['com', 'Me cuesta darme cuenta de que alguien está aburrido o molesto si no me lo dice.'],
+      ['com', 'Prefiero que me digan las cosas de forma directa; las indirectas me confunden.'],
+      ['com', 'La conversación casual, de temas sin importancia, me cansa o no sé qué decir.'],
+      ['com', 'Hacer y mantener amistades me ha costado más que a otras personas.'],
+      ['flex', 'Los cambios de planes de último momento me afectan mucho.'],
+      ['flex', 'Me siento mejor cuando hago las cosas siempre de la misma manera.'],
+      ['flex', 'Tengo temas que me apasionan y de los que puedo aprender o hablar durante horas.'],
+      ['sens', 'Ruidos, luces, olores o texturas que a otros no les molestan, a mí me molestan mucho.'],
+      ['sens', 'En lugares con mucha gente o mucho ruido termino sin energía.'],
+      ['sens', 'Noto detalles o patrones que otras personas no notan.'],
+      ['cam', 'En situaciones sociales ensayo o imito lo que voy a decir o cómo actuar.'],
+      ['cam', 'Después de estar con gente necesito bastante tiempo a solas para recuperarme.'],
+      ['cam', 'Siento que tengo que esforzarme para parecer "normal" frente a los demás.']
+    ] },
+  phq9: { kind: 'std', title: 'PHQ-9', blurb: 'Ánimo en las últimas 2 semanas', secs: 120,
+    intro: 'Este es un cuestionario breve y muy usado sobre el ánimo. Sus preguntas van tal como fueron escritas, por eso el tono cambia un poco.',
+    frame: PHQ_INSTR, scale: PHQS, skippable: false,
+    items: ['Poco interés o placer en hacer cosas', 'Se ha sentido decaído(a), deprimido(a) o sin esperanzas', 'Ha tenido dificultad para quedarse o permanecer dormido(a), o ha dormido demasiado', 'Se ha sentido cansado(a) o con poca energía', 'Sin apetito o ha comido en exceso', 'Se ha sentido mal con usted mismo(a) – o que es un fracaso o que ha quedado mal con usted mismo(a) o con su familia', 'Ha tenido dificultad para concentrarse en ciertas actividades, tales como leer el periódico o ver la televisión', '¿Se ha movido o hablado tan lento que otras personas podrían haberlo notado? o lo contrario – muy inquieto(a) o agitado(a) que ha estado moviéndose mucho más de lo normal', 'Pensamientos de que estaría mejor muerto(a) o de lastimarse de alguna manera'].map(t => ['', t]),
+    extra: { t: 'Si marcó cualquiera de los problemas, ¿qué tanta dificultad le han dado estos problemas para hacer su trabajo, encargarse de las tareas del hogar, o llevarse bien con otras personas?', scale: ['No ha sido difícil', 'Un poco difícil', 'Muy difícil', 'Extremadamente difícil'].map((t, v) => ({ t, v })) },
+    source: 'PHQ-9 en español para EE. UU. Desarrollado por los Drs. Robert L. Spitzer, Janet B.W. Williams, Kurt Kroenke y colegas, con una beca educativa de Pfizer Inc. No se requiere permiso para reproducir, traducir, presentar o distribuir.' },
+  gad7: { kind: 'std', title: 'GAD-7', blurb: 'Ansiedad en las últimas 2 semanas', secs: 90,
+    intro: 'Un cuestionario breve y muy usado sobre la ansiedad. También va con su redacción original.',
+    frame: PHQ_INSTR, scale: PHQS, skippable: false,
+    items: ['Se ha sentido nervioso(a), ansioso(a) o con los nervios de punta', 'No ha sido capaz de parar o controlar su preocupación', 'Se ha preocupado demasiado por motivos diferentes', 'Ha tenido dificultad para relajarse', 'Se ha sentido tan inquieto(a) que no ha podido quedarse quieto(a)', 'Se ha molestado o irritado fácilmente', 'Ha tenido miedo de que algo terrible fuera a pasar'].map(t => ['', t]),
+    source: 'GAD-7 en español. Desarrollado por los Drs. Robert L. Spitzer, Janet B.W. Williams, Kurt Kroenke y colegas, con una beca educativa de Pfizer Inc. No se requiere permiso para reproducir, traducir, presentar o distribuir.' },
+  impacto: { kind: 'own', title: 'Tu día a día', blurb: 'Cuánto afecta en distintas áreas, y lo que te ayuda', secs: 180,
+    intro: 'Para terminar, cuánto te afecta todo esto en tu vida diaria, y unas preguntas abiertas que puedes responder con tus palabras o saltar.',
+    frame: '¿Cuánto te afectan estas dificultades en…', scale: IMPACT, skippable: false,
+    domains: { imp: 'Impacto' },
+    items: [['imp', 'Tu trabajo o tus estudios'], ['imp', 'Tus relaciones con pareja, familia o amistades'], ['imp', 'Las tareas de la casa, el dinero o los trámites'], ['imp', 'Tu sueño y tu descanso'], ['imp', 'Tu ánimo y cómo te sientes contigo'], ['imp', 'Manejar un vehículo o tu seguridad en la calle']],
+    open: [['cuesta', '¿Qué es lo que más te cuesta hoy?'], ['ayuda', '¿Qué se te da bien, o qué te ayuda cuando las cosas se ponen difíciles?'], ['mas', '¿Hay algo más que quieras que tu profesional sepa?']] },
+  sart: { kind: 'task', title: 'Tarea de atención', blurb: 'Tocar cada número salvo el 3, unos 3 minutos', secs: 200 },
+  corsi: { kind: 'task', title: 'Tarea de memoria', blurb: 'Repetir secuencias de cuadrados, unos 4 minutos', secs: 240 }
+};
+const ORDER = ['atencion', 'infancia', 'social', 'phq9', 'gad7', 'impacto', 'sart', 'corsi'];
+const DEFAULT_ON = ['atencion', 'infancia', 'social', 'phq9', 'gad7', 'impacto'];
+const PHQ_BANDS = [[4, 'mínima'], [9, 'leve'], [14, 'moderada'], [19, 'moderadamente severa'], [27, 'severa']];
+const GAD_BANDS = [[4, 'mínima'], [9, 'leve'], [14, 'moderada'], [21, 'severa']];
+const band = (s, b) => b.find(([max]) => s <= max)?.[1] ?? '—';
+
+/* ================= storage ================= */
+const KS = 'mirador.sessions.v1', KI = 'mirador.instruments.v1';
+const load = k => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) { return []; } };
+const saveK = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+const S = { session: null, view: 'setup', pos: 0, steps: [], qStart: 0, inst: load(KI) };
+function persist() { const s = S.session; if (!s || s.demo) return; if (s.saveLocal) { const all = load(KS).filter(x => x.id !== s.id); all.unshift(s); saveK(KS, all.slice(0, 60)); } hot(); }
+function hot() { try { window.claude?.hot?.snapshot?.(() => ({ session: S.session && !S.session.saveLocal ? S.session : null, sid: S.session?.id, view: S.view, pos: S.pos, form: { a: $('#f-alias').value, g: $('#f-age').value, e: $('#f-eval').value } })); } catch (e) {} }
+
+/* ================= module defs incl. custom ================= */
+function modDef(id, sess) {
+  if (MODS[id]) return MODS[id];
+  const d = (sess?.custom || {})[id] || S.inst.find(x => x.id === id);
+  if (!d) return null;
+  return { kind: 'custom', title: d.name, blurb: d.source || 'Instrumento cargado', secs: Math.max(60, d.items.length * 12), intro: d.intro || 'Las siguientes preguntas van con su redacción original.', frame: d.instruction || '', scale: d.options.map(o => ({ t: o.t, v: o.v })), skippable: false, items: d.items.map(t => ['', t]), def: d };
+}
+
+/* ================= setup view ================= */
+function renderMods() {
+  const box = $('#modList');
+  const ids = ORDER.concat(S.inst.map(x => x.id));
+  const prev = new Set([...box.querySelectorAll('input:checked')].map(i => i.value));
+  const first = !box.children.length;
+  box.innerHTML = ids.map(id => { const m = modDef(id); const on = first ? DEFAULT_ON.includes(id) : prev.has(id); const tag = m.kind === 'std' ? '<span class="tag std">estandarizado</span>' : m.kind === 'custom' ? '<span class="tag std">cargado</span>' : m.kind === 'task' ? '<span class="tag">tarea</span>' : '<span class="tag">pauta propia</span>';
+    return `<label class="mod"><input type="checkbox" value="${esc(id)}" id="m-${esc(id)}" ${on ? 'checked' : ''}><div><b>${esc(m.title)}${tag}</b><span>${esc(m.blurb)}</span></div><em>${minsTxt(m.secs)}</em></label>`; }).join('');
+  box.querySelectorAll('input').forEach(i => i.onchange = updTotal);
+  updTotal();
+}
+function updTotal() { const ids = [...document.querySelectorAll('#modList input:checked')].map(i => i.value); const t = ids.reduce((s, id) => s + (modDef(id)?.secs || 0), 0); $('#totalTime').textContent = ids.length ? `Unos ${minsTxt(t)} en total, sin contar pausas.` : 'Elige al menos un módulo.'; }
+
+function renderSaved() {
+  const all = load(KS);
+  $('#savedList').innerHTML = all.length ? all.map((s, i) => `<li><b>${esc(s.alias)} · ${esc(s.age)} años <span class="muted" style="font-weight:400">${new Date(s.startedAt).toLocaleDateString('es-CL')}${s.finishedAt ? '' : ' · sin terminar'}</span></b>${s.finishedAt ? '' : `<button class="ghost" data-go="${i}">Retomar</button>`}<button class="ghost" data-rep="${i}">Informe</button><button class="ghost" data-del="${i}" aria-label="Borrar sesión ${esc(s.alias)}">Borrar</button></li>`).join('') : '<li class="muted">Todavía no hay sesiones guardadas.</li>';
+  $('#savedList').querySelectorAll('[data-rep]').forEach(b => b.onclick = () => { S.session = load(KS)[+b.dataset.rep]; openReport(); });
+  $('#savedList').querySelectorAll('[data-go]').forEach(b => b.onclick = () => { S.session = load(KS)[+b.dataset.go]; resume(); });
+  $('#savedList').querySelectorAll('[data-del]').forEach(b => b.onclick = () => confirmBox('¿Borrar esta sesión de este navegador? No se puede deshacer.', 'Borrar', () => { const all = load(KS); all.splice(+b.dataset.del, 1); saveK(KS, all); renderSaved(); }));
+}
+$('#clearAll').onclick = () => confirmBox('¿Borrar todas las sesiones guardadas en este navegador? No se puede deshacer.', 'Borrar todas', () => { try { localStorage.removeItem(KS); } catch (e) {} renderSaved(); });
+
+function renderInst() {
+  $('#instList').innerHTML = S.inst.length ? S.inst.map((d, i) => `<li><b>${esc(d.name)} <span class="muted" style="font-weight:400">${d.items.length} ítems</span></b><button class="ghost" data-ed="${i}">Editar</button><button class="ghost" data-rm="${i}" aria-label="Quitar ${esc(d.name)}">Quitar</button></li>`).join('') : '<li class="muted">Ninguno cargado.</li>';
+  $('#instList').querySelectorAll('[data-ed]').forEach(b => b.onclick = () => instEditor(S.inst[+b.dataset.ed]));
+  $('#instList').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => confirmBox('¿Quitar este instrumento de este navegador? Las sesiones ya hechas conservan su copia.', 'Quitar', () => { S.inst.splice(+b.dataset.rm, 1); saveK(KI, S.inst); renderInst(); renderMods(); }));
+}
+
+/* ================= modal helpers ================= */
+function modal(html) { const root = $('#modalRoot'); root.innerHTML = `<div class="modal" role="dialog" aria-modal="true"><div>${html}</div></div>`; const f = root.querySelector('button,input,textarea'); f?.focus(); return root.firstChild; }
+const closeModal = () => { $('#modalRoot').innerHTML = ''; };
+function confirmBox(text, okLabel, onOk, cancel = 'Cancelar') {
+  const m = modal(`<p style="font-size:17px">${esc(text)}</p><div class="actions"><button class="main" id="mOk">${esc(okLabel)}</button><button class="ghost" id="mNo">${esc(cancel)}</button></div>`);
+  m.querySelector('#mOk').onclick = () => { closeModal(); onOk(); };
+  m.querySelector('#mNo').onclick = closeModal;
+}
+addEventListener('keydown', e => { if (e.key === 'Escape' && $('#modalRoot').innerHTML) closeModal(); });
+
+/* ================= instrument editor ================= */
+const ASRS_NOTE = 'ASRS v1.1, cribado de 6 preguntas. Copyright © New York University and President and Fellows of Harvard College. All rights reserved. Kessler RC et al. (2005). The World Health Organization Adult ADHD Self-Report Scale (ASRS). Psychological Medicine, 35(2), 245-256. Uso libre sin permiso formal; sin modificar ítems, opciones ni puntaje.';
+function instEditor(d, preset) {
+  d = d || { id: 'c' + uid(), name: '', source: '', instruction: '', intro: '', options: [], items: [], scoring: 'sum' };
+  if (preset === 'asrs') d = { ...d, name: 'ASRS v1.1 (6 preguntas)', source: ASRS_NOTE, scoring: 'asrs6' };
+  const isA = d.scoring === 'asrs6';
+  const m = modal(`<h2>${d.items.length ? 'Editar instrumento' : 'Agregar instrumento'}</h2>
+  ${isA ? `<p class="note" style="color:var(--ink)">Pega los 6 ítems, la instrucción y las 5 opciones de respuesta <b>exactamente</b> como aparecen en la versión oficial en español, que puedes descargar desde el sitio de los autores: <a href="https://www.hcp.med.harvard.edu/ncs/asrs.php" target="_blank" rel="noopener">hcp.med.harvard.edu/ncs/asrs.php</a>. El puntaje oficial y la grilla sombreada ya están incorporados.</p>` : `<p class="note">Úsalo solo con instrumentos de uso libre o para los que tengas licencia. Lo que pegues queda solo en este navegador.</p>`}
+  <div class="field"><label for="i-name">Nombre</label><input id="i-name" value="${esc(d.name)}" maxlength="80"></div>
+  <div class="field"><label for="i-src">Fuente, autores y licencia</label><textarea id="i-src" style="min-height:70px">${esc(d.source)}</textarea></div>
+  <div class="field"><label for="i-ins">Instrucción que verá la persona</label><textarea id="i-ins" style="min-height:60px">${esc(d.instruction)}</textarea></div>
+  <div class="field"><label for="i-opt">Opciones de respuesta, una por línea${isA ? ' (5, de Nunca a la más frecuente)' : ''}</label><textarea id="i-opt" placeholder="${isA ? '' : 'Nunca = 0&#10;A veces = 1&#10;Siempre = 2'}">${esc(d.options.map(o => o.t + (isA ? '' : ' = ' + o.v)).join('\n'))}</textarea><small class="muted">${isA ? 'El orden importa: la primera es la de menor frecuencia.' : 'Agrega "= puntaje" al final; si no, se numeran desde 0.'}</small></div>
+  <div class="field"><label for="i-items">Ítems, uno por línea${isA ? ' (6, en el orden oficial)' : ''}</label><textarea id="i-items" style="min-height:160px">${esc(d.items.join('\n'))}</textarea></div>
+  ${isA ? '' : `<div class="field"><label for="i-sc">Puntaje</label><select id="i-sc"><option value="sum" ${d.scoring === 'sum' ? 'selected' : ''}>Suma de los ítems</option><option value="none" ${d.scoring === 'none' ? 'selected' : ''}>Sin puntaje, solo respuestas</option></select></div>`}
+  <p class="note" id="i-err" style="color:var(--warn)"></p>
+  <div class="actions"><button class="main" id="i-ok">Guardar</button><button class="ghost" id="i-no">Cancelar</button></div>`);
+  m.querySelector('#i-no').onclick = closeModal;
+  m.querySelector('#i-ok').onclick = () => {
+    const lines = id => m.querySelector(id).value.split('\n').map(x => x.trim()).filter(Boolean);
+    const opts = lines('#i-opt').map((l, i) => { const mm = !isA && l.match(/^(.*?)\s*=\s*(-?\d+(?:[.,]\d+)?)$/); return mm ? { t: mm[1], v: +mm[2].replace(',', '.') } : { t: l, v: i }; });
+    const items = lines('#i-items');
+    const name = m.querySelector('#i-name').value.trim();
+    let err = '';
+    if (!name) err = 'Falta el nombre.'; else if (opts.length < 2) err = 'Agrega al menos dos opciones.'; else if (!items.length) err = 'Agrega los ítems.';
+    else if (isA && (items.length !== 6 || opts.length !== 5)) err = 'El ASRS de 6 preguntas necesita exactamente 6 ítems y 5 opciones.';
+    if (err) { m.querySelector('#i-err').textContent = err; return; }
+    const nd = { ...d, name, source: m.querySelector('#i-src').value.trim(), instruction: m.querySelector('#i-ins').value.trim(), options: opts, items, scoring: isA ? 'asrs6' : m.querySelector('#i-sc').value };
+    const k = S.inst.findIndex(x => x.id === nd.id); if (k >= 0) S.inst[k] = nd; else S.inst.push(nd);
+    if (!saveK(KI, S.inst)) toast('Este navegador no permite guardar: el instrumento dura hasta cerrar la página');
+    closeModal(); renderInst(); renderMods(); const cb = $('#m-' + nd.id); if (cb) { cb.checked = true; updTotal(); }
+  };
+}
+$('#addInst').onclick = () => instEditor();
+$('#addAsrs').onclick = () => { const ex = S.inst.find(x => x.scoring === 'asrs6'); instEditor(ex, ex ? null : 'asrs'); };
+$('#impInst').onclick = () => {
+  const m = modal(`<h2>Importar o exportar instrumentos</h2><p class="note">Copia este texto para llevar tus instrumentos a otro navegador, o pega aquí el de un colega. Comparte solo instrumentos que tu colega también pueda usar.</p><textarea id="ie" style="min-height:200px;font:13px/1.4 ui-monospace,monospace">${esc(JSON.stringify(S.inst, null, 1))}</textarea><p class="note" id="ie-err" style="color:var(--warn)"></p><div class="actions"><button class="main" id="ie-ok">Importar</button><button class="ghost" id="ie-cp">Copiar</button><button class="ghost" id="ie-no">Cerrar</button></div>`);
+  m.querySelector('#ie-no').onclick = closeModal;
+  m.querySelector('#ie-cp').onclick = () => navigator.clipboard?.writeText(m.querySelector('#ie').value).then(() => toast('Copiado'), () => toast('No se pudo copiar; selecciona el texto'));
+  m.querySelector('#ie-ok').onclick = () => {
+    try {
+      const arr = JSON.parse(m.querySelector('#ie').value); if (!Array.isArray(arr)) throw 0;
+      const ok = arr.filter(d => d && typeof d.name === 'string' && Array.isArray(d.items) && Array.isArray(d.options) && d.items.length && d.options.length > 1).map(d => ({ id: typeof d.id === 'string' && /^c\w+$/.test(d.id) ? d.id : 'c' + uid(), name: String(d.name).slice(0, 80), source: String(d.source || ''), instruction: String(d.instruction || ''), intro: '', options: d.options.map((o, i) => ({ t: String(o.t ?? o), v: Number.isFinite(+o.v) ? +o.v : i })), items: d.items.map(String), scoring: ['sum', 'none', 'asrs6'].includes(d.scoring) ? d.scoring : 'sum' }));
+      ok.forEach(nd => { const k = S.inst.findIndex(x => x.id === nd.id); if (k >= 0) S.inst[k] = nd; else S.inst.push(nd); });
+      saveK(KI, S.inst); closeModal(); renderInst(); renderMods(); toast(`${ok.length} instrumento(s) listos`);
+    } catch (e) { m.querySelector('#ie-err').textContent = 'El texto no tiene el formato esperado.'; }
+  };
+};
+
+/* ================= session start ================= */
+$('#setupForm').onsubmit = e => {
+  e.preventDefault();
+  const mods = [...document.querySelectorAll('#modList input:checked')].map(i => i.value);
+  if (!mods.length) { toast('Elige al menos un módulo'); return; }
+  const custom = {}; mods.forEach(id => { const d = S.inst.find(x => x.id === id); if (d) custom[id] = JSON.parse(JSON.stringify(d)); });
+  S.session = { id: uid(), app: 'Mirador v0.1 (prototipo)', alias: $('#f-alias').value.trim(), age: +$('#f-age').value, evaluator: $('#f-eval').value.trim(), context: $('#f-ctx').value, fs: +document.querySelector('input[name=fs]:checked').value, saveLocal: $('#f-save').checked, mods, custom, startedAt: new Date().toISOString(), finishedAt: null, answers: {}, open: {}, tasks: {}, times: {}, pauses: 0, notes: '', device: { w: innerWidth, h: innerHeight, touch: matchMedia('(pointer:coarse)').matches } };
+  if (S.session.saveLocal && !saveK('mirador.test', 1)) { S.session.saveLocal = false; toast('Este navegador no permite guardar: termina la sesión sin cerrar la página'); }
+  S.pos = 0; buildSteps(); persist(); show('resp'); renderStep();
+};
+function resume() { buildSteps(); const s = S.session; let p = 0; for (let i = 0; i < S.steps.length; i++) { if (!stepDone(S.steps[i])) { p = i; break; } p = i; } S.pos = Math.max(0, p); if (S.steps[S.pos].type === 'q' && S.steps[S.pos].i > 0) { const k = S.steps.findIndex(x => x.mod === S.steps[S.pos].mod); if (k >= 0 && S.pos - k < 2) S.pos = k; } show('resp'); renderStep(); }
+function stepDone(st) { const s = S.session; if (st.type === 'q') return s.answers[st.mod]?.[st.i] != null; if (st.type === 'extra') return s.answers.phq9?.f != null || !phqAny(); if (st.type === 'task') return !!s.tasks[st.mod]; if (st.type === 'open') return s.open[st.key] != null; if (st.type === 'end') return false; return true; }
+
+/* ================= steps ================= */
+function buildSteps() {
+  const s = S.session, st = [{ type: 'welcome' }];
+  s.mods.forEach((id, k) => {
+    const m = modDef(id, s); if (!m) return;
+    if (m.kind === 'task') st.push({ type: 'task', mod: id });
+    else {
+      st.push({ type: 'intro', mod: id });
+      m.items.forEach((_, i) => { st.push({ type: 'q', mod: id, i }); if (id === 'phq9' && i === 8) st.push({ type: 'safety', mod: id }); });
+      if (id === 'phq9') st.push({ type: 'extra', mod: id });
+      (m.open || []).forEach(([key, t]) => st.push({ type: 'open', mod: id, key, t }));
+    }
+    if (k < s.mods.length - 1) st.push({ type: 'break', mod: id, next: s.mods[k + 1] });
+  });
+  st.push({ type: 'end' });
+  S.steps = st;
+}
+const phqAny = () => Object.entries(S.session.answers.phq9 || {}).some(([k, a]) => k !== 'f' && a && a.v > 0);
+function visible(st) { const s = S.session; if (st.type === 'safety') return (s.answers.phq9?.[8]?.v || 0) > 0; if (st.type === 'extra') return phqAny(); return true; }
+function go(delta) {
+  let p = S.pos;
+  do { p += delta; } while (p > 0 && p < S.steps.length - 1 && (!visible(S.steps[p]) || (delta < 0 && ['task', 'safety', 'break'].includes(S.steps[p].type))));
+  if (delta < 0 && S.steps[p]?.type === 'task') return;
+  S.pos = Math.max(0, Math.min(S.steps.length - 1, p)); persist(); renderStep();
+}
+const modIds = () => S.session.mods;
+function pathHTML(cur) {
+  const ids = modIds(), ci = ids.indexOf(cur);
+  return `<div class="path" aria-label="Tramo ${ci + 1} de ${ids.length}">${ids.map((id, i) => `${i ? `<i class="${i <= ci ? 'done' : ''}"></i>` : ''}<b class="${i < ci ? 'done' : i === ci ? 'cur' : ''}" title="${esc(modDef(id, S.session).title)}"></b>`).join('')}</div>`;
+}
+function head(mod, frac, label) { return `${pathHTML(mod)}<div class="where"><span>${esc(modDef(mod, S.session).title)}</span><span>${esc(label || '')}</span></div><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(frac * 100)}"><i style="width:${Math.round(frac * 100)}%"></i></div>`; }
+const navHTML = (back = true) => `<div class="nav">${back ? '<button class="ghost" id="bBack">Atrás</button>' : ''}<button class="ghost" id="bRead">Leer en voz alta</button><button class="ghost grow" id="bPause">Pausa</button></div>`;
+function bindNav(readText) { $('#bBack') && ($('#bBack').onclick = () => go(-1)); $('#bPause').onclick = openPause; $('#bRead').onclick = () => say(readText); }
+
+function renderStep() {
+  hush(); S.view = 'resp'; hot();
+  document.documentElement.style.setProperty('--fs', S.session.fs || 1);
+  const w = $('#respWrap'), st = S.steps[S.pos], s = S.session;
+  if (!visible(st)) { go(1); return; }
+  const m = st.mod ? modDef(st.mod, s) : null;
+  window.scrollTo(0, 0);
+  if (st.type === 'welcome') {
+    const total = s.mods.reduce((a, id) => a + (modDef(id, s)?.secs || 0), 0);
+    w.innerHTML = `<div class="panel"><h2>Hola. Gracias por darte este tiempo.</h2><p>Vas a responder algunas preguntas sobre cómo te concentras, te organizas y te sientes. Toma unos ${minsTxt(total)}.</p><ul><li>No hay respuestas correctas: responde lo que más se parece a ti.</li><li>Puedes volver atrás, pedir que se lea en voz alta o hacer una pausa cuando quieras.</li><li>Tus respuestas las verá solo tu profesional, para conversar contigo.</li></ul><ol class="stops">${s.mods.map(id => `<li><span>${esc(modDef(id, s).title)}</span><span class="muted">${minsTxt(modDef(id, s).secs)}</span></li>`).join('')}</ol><div class="actions"><button class="main" id="bGo">Empezar</button><button class="ghost" id="bRead">Leer en voz alta</button></div></div>`;
+    $('#bGo').onclick = () => go(1); $('#bRead').onclick = () => say(w.innerText);
+    $('#bGo').focus(); return;
+  }
+  if (st.type === 'intro') {
+    s.times[st.mod] = s.times[st.mod] || { start: Date.now() };
+    const extra = m.kind === 'std' || m.kind === 'custom' ? `<p class="note">Para responder, piensa en lo que dice la instrucción: <b>${esc(m.frame)}</b></p>` : `<p><b>${esc(m.frame)}</b></p>`;
+    w.innerHTML = head(st.mod, 0, `${m.items.length} preguntas`) + `<div class="panel"><h2>${esc(m.title)}</h2><p>${esc(m.intro)}</p>${extra}<div class="actions"><button class="main" id="bGo">Comenzar</button></div></div>` + navHTML(S.pos > 1);
+    $('#bGo').onclick = () => go(1); bindNav(m.intro + '. ' + m.frame); $('#bGo').focus(); return;
+  }
+  if (st.type === 'q' || st.type === 'extra') {
+    const isX = st.type === 'extra', key = isX ? 'f' : st.i;
+    const text = isX ? m.extra.t : m.items[st.i][1], scale = isX ? m.extra.scale : m.scale;
+    const cur = s.answers[st.mod]?.[key];
+    const n = m.items.length + (isX ? 1 : 0), idx = isX ? n : st.i + 1;
+    w.innerHTML = head(st.mod, (idx - 1) / (m.items.length + (m.extra && phqAny() ? 1 : 0)), `${idx} de ${n}`) +
+      `<div class="qbox"><div class="qframe">${isX ? '' : esc(m.frame)}</div><h2 class="qtext" id="qt">${esc(text)}</h2><div class="opts" role="radiogroup" aria-labelledby="qt">${scale.map((o, k) => `<button class="opt ${cur && cur.k === k ? 'sel' : ''}" role="radio" aria-checked="${cur && cur.k === k}" data-k="${k}"><kbd>${k + 1}</kbd><span>${esc(o.t)}</span></button>`).join('')}</div>${m.skippable ? '<button class="link skip" id="bSkip">Prefiero no responder esta</button>' : ''}</div>` + navHTML(true);
+    S.qStart = now();
+    w.querySelectorAll('.opt').forEach(b => b.onclick = () => answer(st, key, scale, +b.dataset.k));
+    $('#bSkip') && ($('#bSkip').onclick = () => answer(st, key, scale, -1));
+    bindNav((isX ? '' : m.frame + ' ') + text + '. Opciones: ' + scale.map(o => o.t).join(', '));
+    (w.querySelector('.opt.sel') || w.querySelector('.opt')).focus({ preventScroll: true });
+    return;
+  }
+  if (st.type === 'safety') {
+    w.innerHTML = `<div class="panel safety"><h2>Gracias por contarlo</h2><p>Lo que marcaste en la última pregunta es importante y tu profesional lo va a ver. No tienes que pasar por esto sin compañía.</p><p>Si sientes que podrías hacerte daño ahora, pide ayuda de inmediato a alguien cerca y llama:</p><p><span class="num">*4141</span><br>Línea de Prevención del Suicidio en Chile. Gratis y confidencial, todos los días a toda hora, desde cualquier celular.</p><p><span class="num">131</span><br>SAMU, ambulancia de urgencia en Chile.</p><p class="note" style="color:var(--ink)">Si estás en otro país, llama al número de emergencias local.</p><div class="actions"><button class="main" id="bGo">Seguir con el cuestionario</button><button class="ghost" id="bStop">Prefiero parar aquí</button></div></div>`;
+    $('#bGo').onclick = () => go(1); $('#bStop').onclick = () => { s.stoppedAtSafety = true; persist(); S.pos = S.steps.length - 1; renderStep(); };
+    $('#bGo').focus(); return;
+  }
+  if (st.type === 'open') {
+    const opens = m.open, oi = opens.findIndex(o => o[0] === st.key);
+    w.innerHTML = head(st.mod, (m.items.length + oi) / (m.items.length + opens.length), `Pregunta abierta ${oi + 1} de ${opens.length}`) +
+      `<div class="qbox"><div class="qframe">Puedes escribir lo que quieras, o saltarla.</div><label class="qtext" for="oa" style="display:block">${esc(st.t)}</label><textarea id="oa" maxlength="2000" style="font-size:calc(18px * var(--fs));min-height:140px">${esc(s.open[st.key] || '')}</textarea><div class="actions"><button class="main" id="bGo">Siguiente</button><button class="link" id="bSkip">Saltar</button></div></div>` + navHTML(true);
+    $('#bGo').onclick = () => { s.open[st.key] = $('#oa').value.trim(); go(1); };
+    $('#bSkip').onclick = () => { s.open[st.key] = s.open[st.key] || ''; go(1); };
+    $('#oa').oninput = () => { s.open[st.key] = $('#oa').value; hot(); };
+    bindNav(st.t); $('#oa').focus({ preventScroll: true }); return;
+  }
+  if (st.type === 'break') {
+    if (s.times[st.mod] && !s.times[st.mod].end) s.times[st.mod].end = Date.now();
+    const ids = modIds(), done = ids.indexOf(st.mod) + 1;
+    const left = ids.slice(done).reduce((a, id) => a + (modDef(id, s)?.secs || 0), 0);
+    const nx = modDef(st.next, s);
+    w.innerHTML = pathHTML(st.next) + `<div class="panel" style="margin-top:14px"><h2>${done === 1 ? 'Primer tramo listo' : `Llevas ${done} de ${ids.length} tramos`}</h2><p>Si quieres, estira las piernas, toma agua o respira un momento. Quedan unos ${minsTxt(left)}.</p><p>Lo que viene: <b>${esc(nx.title)}</b>. ${esc(nx.blurb)}.</p><div class="actions"><button class="main" id="bGo">Seguir</button><button class="ghost" id="bPause">Hacer una pausa más larga</button></div></div>`;
+    persist(); $('#bGo').onclick = () => go(1); $('#bPause').onclick = openPause; $('#bGo').focus(); return;
+  }
+  if (st.type === 'task') { runTask(st.mod); return; }
+  if (st.type === 'end') {
+    const last = s.mods[s.mods.length - 1]; if (s.times[last] && !s.times[last].end) s.times[last].end = Date.now();
+    if (!s.finishedAt) s.finishedAt = new Date().toISOString(); persist();
+    w.innerHTML = `<div class="panel"><h2>Terminaste. Muchas gracias.</h2><p>${s.stoppedAtSafety ? 'Está bien parar aquí. Tu profesional va a conversar contigo.' : 'Tus respuestas quedaron registradas. Ahora puedes devolverle el dispositivo a tu profesional.'}</p><div class="actions"><button class="main" id="bPro">Soy el profesional: ver el informe</button></div></div>`;
+    $('#bPro').onclick = () => proGate(openReport); return;
+  }
+}
+function answer(st, key, scale, k) {
+  const s = S.session, a = (s.answers[st.mod] = s.answers[st.mod] || {}), prev = a[key];
+  const rt = Math.round(now() - S.qStart);
+  const v = k < 0 ? null : scale[k].v;
+  a[key] = { k, v, rt: (prev?.rt || 0) ? prev.rt : rt, changes: (prev?.changes || 0) + (prev && prev.k !== k ? 1 : 0), skipped: k < 0 ? 1 : 0 };
+  if (!prev) a[key].rt = rt;
+  document.querySelectorAll('.opt').forEach(b => { const on = +b.dataset.k === k; b.classList.toggle('sel', on); b.setAttribute('aria-checked', on); });
+  persist();
+  setTimeout(() => { if (S.steps[S.pos] === st) go(1); }, 260);
+}
+addEventListener('keydown', e => {
+  if (S.view !== 'resp' || $('#modalRoot').innerHTML) return;
+  const st = S.steps[S.pos]; if (!st || (st.type !== 'q' && st.type !== 'extra')) return;
+  if (e.target.matches('textarea,input')) return;
+  const n = +e.key; const opts = document.querySelectorAll('.opt');
+  if (n >= 1 && n <= opts.length) { e.preventDefault(); opts[n - 1].click(); }
+  else if (e.key === 'ArrowLeft' || e.key === 'Backspace') { e.preventDefault(); go(-1); }
+});
+function openPause() {
+  hush(); abortRun(); const s = S.session; s.pauses++; persist();
+  const m = modal(`<h2>Pausa</h2><p style="font-size:17px">Tómate el tiempo que necesites.${s.saveLocal ? ' Tu avance está guardado en este dispositivo.' : ''}</p><div class="actions"><button class="main" id="pGo">Seguir</button><button class="ghost" id="pStop">${s.saveLocal ? 'Seguir otro día' : 'Terminar aquí'}</button><button class="ghost" id="pPro">Profesional</button></div>`);
+  m.querySelector('#pGo').onclick = () => { closeModal(); renderStep(); };
+  m.querySelector('#pStop').onclick = () => { closeModal(); if (s.saveLocal) { toast('Guardado. Se retoma desde "Sesiones en este navegador"'); S.session = null; renderSaved(); show('setup'); } else { s.finishedAt = s.finishedAt || new Date().toISOString(); s.incomplete = true; S.pos = S.steps.length - 1; renderStep(); } };
+  m.querySelector('#pPro').onclick = () => { closeModal(); proGate(openReport); };
+}
+function proGate(fn) { confirmBox('Esta parte es para el profesional. Muestra un resumen de todas las respuestas. ¿Continuar?', 'Abrir informe', fn); }
+
+/* ================= tasks ================= */
+function abortRun() { RUN.aborted = true; (RUN.timers || []).forEach(f => { try { f(); } catch (e) {} }); RUN.timers = []; }
+function runTask(id) {
+  const s = S.session, w = $('#respWrap'), m = MODS[id];
+  s.times[id] = s.times[id] || { start: Date.now() };
+  if (s.tasks[id]) { go(1); return; }
+  const intro = id === 'sart'
+    ? 'Van a aparecer números del 1 al 9, uno tras otro y bastante rápido. Toca la pantalla, o presiona la barra espaciadora, cada vez que veas un número, <b>excepto cuando sea un 3</b>. Con el 3, no hagas nada. Importa tanto la rapidez como no equivocarse. Primero hay una práctica corta.'
+    : 'Vas a ver nueve cuadrados. Algunos se van a iluminar, uno por uno. Después tócalos en el mismo orden. Las secuencias se alargan de a poco. En la segunda parte se pide tocarlos <b>al revés</b>, del último al primero. Primero hay una práctica.';
+  w.innerHTML = head(id, 0, 'Tarea') + `<div class="panel"><h2>${esc(m.title)}</h2><p>${intro}</p><p class="note">Busca un lugar tranquilo. Si estás en celular, ponlo en una mesa.</p><div class="actions"><button class="main" id="bGo">Empezar la práctica</button></div></div>` + navHTML(false);
+  bindNav(w.querySelector('.panel').innerText);
+  $('#bGo').onclick = async () => {
+    RUN = { aborted: false };
+    try { const r = id === 'sart' ? await sart(w) : await corsi(w); s.tasks[id] = r; s.times[id].end = Date.now(); persist(); go(1); }
+    catch (e) { if (!(e instanceof Abort)) { console.error(e); toast('La tarea se interrumpió'); } }
+  };
+}
+function stageShell(w, id, label) { w.innerHTML = head(id, 0, label) + `<div class="stage" id="stage" tabindex="0" aria-label="Área de la tarea"></div>` + navHTML(false); bindNav(''); $('#bRead').classList.add('hidden'); return $('#stage'); }
+function msgPanel(w, id, title, text, btn) { return new Promise(res => { w.innerHTML = head(id, 0, 'Tarea') + `<div class="panel"><h2>${esc(title)}</h2><p>${text}</p><div class="actions"><button class="main" id="bGo">${esc(btn)}</button></div></div>` + navHTML(false); bindNav(''); $('#bRead').classList.add('hidden'); $('#bGo').onclick = res; $('#bGo').focus(); }); }
+
+const MASK = '<svg class="mask" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" fill="none" stroke="currentColor" stroke-width="7"/><path d="M22 22 78 78M78 22 22 78" stroke="currentColor" stroke-width="7"/></svg>';
+async function sart(w) {
+  const sizes = [48, 72, 94, 110, 130];
+  async function block(seq, phase, feedback) {
+    const stage = stageShell(w, 'sart', phase === 'practica' ? 'Práctica' : 'Tarea');
+    stage.innerHTML = `<div class="digit" id="dg"></div><div class="tapzone">${matchMedia('(pointer:coarse)').matches ? 'Toca en cualquier parte del recuadro' : 'Barra espaciadora o clic en el recuadro'}</div>`;
+    const dg = stage.querySelector('#dg'); stage.focus({ preventScroll: true });
+    const bar = w.querySelector('.bar i');
+    let onset = 0, resp = null;
+    const hit = e => { if (e.type === 'keydown' && e.code !== 'Space') return; e.preventDefault(); if (resp == null && onset) resp = now() - onset; };
+    stage.addEventListener('pointerdown', hit); document.addEventListener('keydown', hit);
+    const trials = [];
+    try {
+      await sleep(900);
+      for (let i = 0; i < seq.length; i++) {
+        const d = seq[i]; resp = null;
+        dg.innerHTML = `<span style="font-size:${sizes[Math.floor(Math.random() * sizes.length)]}px">${d}</span>`;
+        onset = now(); await sleep(250);
+        dg.innerHTML = MASK; await sleep(900);
+        const go = d !== 3, r = resp;
+        trials.push({ phase, trial: i + 1, digit: d, go: go ? 1 : 0, resp: r != null ? 1 : 0, rt: r != null ? Math.round(r) : null, correct: go ? +(r != null) : +(r == null) });
+        if (bar) bar.style.width = Math.round((i + 1) / seq.length * 100) + '%';
+        if (feedback && (go ? r == null : r != null)) { const f = document.createElement('div'); f.className = 'fb'; f.textContent = go ? 'Recuerda tocar con cada número' : 'Era un 3: ese no se toca'; stage.appendChild(f); await sleep(1100); f.remove(); }
+      }
+    } finally { stage.removeEventListener('pointerdown', hit); document.removeEventListener('keydown', hit); }
+    return trials;
+  }
+  const prac = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9, 1, 2, 4, 5, 3, 6, 7, 8, 9]);
+  await block(prac, 'practica', true);
+  await msgPanel(w, 'sart', 'Práctica lista', 'Ahora viene la parte que se registra, sin avisos. Dura unos 2 minutos. Recuerda: toca con cada número, menos con el 3.', 'Comenzar');
+  let seq; do { seq = shuffle([].concat(...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => Array(12).fill(d)))); } while (seq.some((d, i) => d === 3 && seq[i - 1] === 3));
+  const trials = await block(seq, 'test', false);
+  return { trials, summary: sumSart(trials) };
+}
+function sumSart(t) {
+  const go = t.filter(x => x.go), ng = t.filter(x => !x.go);
+  const rts = go.filter(x => x.resp && x.rt >= 100).map(x => x.rt);
+  const half = k => { const h = t.filter((_, i) => (i < t.length / 2) === (k === 0)); const g = h.filter(x => x.go), n = h.filter(x => !x.go); const r = g.filter(x => x.resp && x.rt >= 100).map(x => x.rt); return { om: g.length ? g.filter(x => !x.resp).length / g.length : null, com: n.length ? n.filter(x => x.resp).length / n.length : null, rt: mean(r) }; };
+  const pre = (pred) => { const v = []; t.forEach((x, i) => { if (!x.go && pred(x) && i >= 4) { const r = t.slice(i - 4, i).filter(y => y.go && y.resp && y.rt >= 100).map(y => y.rt); if (r.length) v.push(mean(r)); } }); return mean(v); };
+  const m = mean(rts), d = sd(rts);
+  return { nGo: go.length, nNogo: ng.length, omissions: go.filter(x => !x.resp).length, commissions: ng.filter(x => x.resp).length, omRate: go.length ? go.filter(x => !x.resp).length / go.length : null, comRate: ng.length ? ng.filter(x => x.resp).length / ng.length : null, meanRT: m, sdRT: d, cvRT: m && d ? d / m : null, anticip: go.filter(x => x.resp && x.rt < 100).length, h1: half(0), h2: half(1), rtBeforeErr: pre(x => x.resp), rtBeforeOk: pre(x => !x.resp) };
+}
+
+const POS = [[6, 16], [40, 14], [74, 20], [18, 44], [52, 40], [78, 52], [4, 72], [36, 74], [64, 76]];
+async function corsi(w) {
+  const all = [];
+  async function trial(dir, len, phase) {
+    const stage = stageShell(w, 'corsi', phase === 'practica' ? 'Práctica' : (dir === 'directo' ? 'Mismo orden' : 'Orden inverso'));
+    stage.style.aspectRatio = '4/3'; stage.style.flex = 'none'; stage.style.maxHeight = '70dvh';
+    stage.innerHTML = POS.map(([x, y], i) => `<button class="blk" data-i="${i}" style="left:${x}%;top:${y}%" aria-label="Cuadrado ${i + 1}" disabled></button>`).join('') + `<div class="stagemsg" id="sm">Observa</div>`;
+    const btns = [...stage.querySelectorAll('.blk')], sm = stage.querySelector('#sm');
+    const seq = []; while (seq.length < len) { const i = Math.floor(Math.random() * 9); if (!seq.includes(i)) seq.push(i); }
+    await sleep(800);
+    for (const i of seq) { btns[i].classList.add('lit'); await sleep(700); btns[i].classList.remove('lit'); await sleep(300); }
+    sm.textContent = dir === 'directo' ? 'Ahora tócalos en el mismo orden' : 'Ahora tócalos al revés';
+    btns.forEach(b => b.disabled = false);
+    const t0 = now(), got = [];
+    await new Promise((res, rej) => {
+      (RUN.timers = RUN.timers || []).push(() => rej(new Abort()));
+      btns.forEach(b => b.onclick = () => { b.classList.add('tap'); setTimeout(() => b.classList.remove('tap'), 180); got.push(+b.dataset.i); if (got.length === len) res(); });
+    });
+    btns.forEach(b => b.disabled = true);
+    const target = dir === 'directo' ? seq : seq.slice().reverse();
+    const ok = target.every((v, i) => v === got[i]);
+    sm.textContent = phase === 'practica' ? (ok ? 'Muy bien' : 'Esa no salió, pero era práctica') : '';
+    await sleep(phase === 'practica' ? 1100 : 500);
+    return { phase, dir, len, seq: seq.join('-'), resp: got.join('-'), correct: +ok, rt: Math.round(now() - t0) };
+  }
+  for (const dir of ['directo', 'inverso']) {
+    if (dir === 'inverso') await msgPanel(w, 'corsi', 'Segunda parte: al revés', 'Ahora, después de ver la secuencia, toca los cuadrados del último al primero. Primero una práctica.', 'Empezar');
+    await trial(dir, 2, 'practica');
+    await msgPanel(w, 'corsi', dir === 'directo' ? 'Ahora sí' : 'Ahora sí, al revés', 'Las secuencias empiezan con 3 cuadrados y se alargan. Cuando ya no salgan, la tarea termina sola.', 'Comenzar');
+    for (let len = 3; len <= 9; len++) {
+      const a = await trial(dir, len, 'test'); all.push(a);
+      const b = await trial(dir, len, 'test'); all.push(b);
+      if (!a.correct && !b.correct) break;
+    }
+  }
+  return { trials: all, summary: sumCorsi(all) };
+}
+function sumCorsi(t) {
+  const f = dir => { const x = t.filter(y => y.dir === dir && y.phase === 'test'); const ok = x.filter(y => y.correct); return { span: ok.length ? Math.max(...ok.map(y => y.len)) : 0, correct: ok.length, n: x.length, total: ok.length * (ok.length ? Math.max(...ok.map(y => y.len)) : 0) }; };
+  return { fwd: f('directo'), bwd: f('inverso') };
+}
+
+/* ================= scoring ================= */
+function ownScore(id, s) {
+  const m = modDef(id, s), a = s.answers[id] || {};
+  const doms = {};
+  Object.keys(m.domains).forEach(d => doms[d] = { vals: [], n: 0, skipped: 0 });
+  m.items.forEach(([d], i) => { doms[d].n++; const r = a[i]; if (r && r.v != null) doms[d].vals.push(r.v); else if (r) doms[d].skipped++; });
+  return Object.entries(doms).map(([d, o]) => ({ d, label: m.domains[d], mean: mean(o.vals), answered: o.vals.length, n: o.n, skipped: o.skipped }));
+}
+function stdScore(id, s) {
+  const m = modDef(id, s), a = s.answers[id] || {};
+  const vals = m.items.map((_, i) => a[i]?.v);
+  const answered = vals.filter(v => v != null).length;
+  const total = vals.reduce((x, v) => x + (v || 0), 0);
+  return { total, answered, n: m.items.length, complete: answered === m.items.length, vals };
+}
+function customScore(id, s) {
+  const m = modDef(id, s), d = m.def, a = s.answers[id] || {};
+  const ks = m.items.map((_, i) => a[i]?.k), vals = m.items.map((_, i) => a[i]?.v);
+  const answered = ks.filter(k => k != null && k >= 0).length;
+  if (d.scoring === 'asrs6') { const pos = ks.map((k, i) => k != null && k >= (i < 3 ? 2 : 3)); const n = pos.filter(Boolean).length; return { asrs: true, pos, n, answered, complete: answered === 6, ks }; }
+  if (d.scoring === 'none') return { none: true, answered, n: m.items.length };
+  return { total: vals.reduce((x, v) => x + (v || 0), 0), answered, n: m.items.length, complete: answered === m.items.length };
+}
+function respStats(s) {
+  const all = [];
+  Object.entries(s.answers).forEach(([id, a]) => Object.values(a).forEach(r => all.push(r)));
+  const rts = all.map(r => r.rt).filter(Boolean);
+  return { n: all.length, fast: rts.filter(r => r < 1000).length, medRT: rts.length ? rts.slice().sort((x, y) => x - y)[rts.length >> 1] : null, changes: all.reduce((x, r) => x + (r.changes || 0), 0), skipped: all.filter(r => r.skipped).length, same: (() => { let best = 0; Object.values(s.answers).forEach(a => { let run = 0, last = null; Object.keys(a).filter(k => k !== 'f').sort((x, y) => x - y).forEach(k => { const v = a[k].k; run = v === last ? run + 1 : 1; last = v; best = Math.max(best, run); }); }); return best; })() };
+}
+
+/* ================= report ================= */
+function show(v) { S.view = v; ['setup', 'resp', 'report'].forEach(x => $('#v-' + x).classList.toggle('hidden', x !== v)); $('#tPro').classList.toggle('hidden', v !== 'resp'); if (v !== 'resp') document.documentElement.style.setProperty('--fs', 1); hot(); }
+$('#tPro').onclick = () => { abortRun(); hush(); proGate(openReport); };
+function openReport() { abortRun(); hush(); renderReport(); show('report'); window.scrollTo(0, 0); }
+const kpi = (label, val, hint, hotk) => `<div class="kpi ${hotk ? 'hot' : ''}"><span>${esc(label)}</span><b>${esc(val)}</b>${hint ? `<small>${esc(hint)}</small>` : ''}</div>`;
+const brow = (label, v, max, txt, hi) => `<div class="brow"><span>${esc(label)}</span><div class="t"><i class="${hi ? 'hi' : ''}" style="width:${v == null ? 0 : Math.max(2, v / max * 100)}%"></i></div><em>${esc(txt)}</em></div>`;
+
+function renderReport() {
+  const s = S.session, R = $('#v-report');
+  const dur = s.finishedAt ? Math.round((new Date(s.finishedAt) - new Date(s.startedAt)) / 60000) : null;
+  const alerts = [];
+  const q9 = s.answers.phq9?.[8];
+  if (q9 && q9.v > 0) alerts.push(`<b>PHQ-9, ítem 9:</b> la persona marcó "${esc(PHQS[q9.k].t)}" en pensamientos de muerte o de hacerse daño. Se le mostraron los números *4141 y 131${s.stoppedAtSafety ? ' y eligió detener el cuestionario ahí' : ''}. Requiere evaluación de riesgo hoy.`);
+  if (!s.finishedAt || s.incomplete) alerts.push('<b>Sesión incompleta:</b> algunas secciones no se respondieron.');
+
+  const k = [];
+  if (s.mods.includes('phq9')) { const p = stdScore('phq9', s); k.push(kpi('PHQ-9', p.complete ? p.total + ' / 27' : '—', p.complete ? 'Severidad ' + band(p.total, PHQ_BANDS) : `${p.answered} de 9 respondidos`, p.complete && p.total >= 10)); }
+  if (s.mods.includes('gad7')) { const g = stdScore('gad7', s); k.push(kpi('GAD-7', g.complete ? g.total + ' / 21' : '—', g.complete ? 'Severidad ' + band(g.total, GAD_BANDS) : `${g.answered} de 7 respondidos`, g.complete && g.total >= 10)); }
+  s.mods.filter(id => modDef(id, s)?.kind === 'custom').forEach(id => { const c = customScore(id, s), m = modDef(id, s); if (c.asrs) k.push(kpi('ASRS v1.1 (6 preguntas)', c.complete ? c.n + ' / 6' : '—', c.complete ? (c.n >= 4 ? 'Cribado positivo: síntomas consistentes con TDAH del adulto' : 'Cribado negativo') : `${c.answered} de 6 respondidos`, c.complete && c.n >= 4)); else if (!c.none) k.push(kpi(m.title, c.complete ? String(c.total) : '—', c.complete ? 'Suma de ítems' : `${c.answered} de ${c.n} respondidos`)); });
+  if (s.tasks.sart) { const x = s.tasks.sart.summary; k.push(kpi('Atención: errores con el 3', `${x.commissions} de ${x.nNogo}`, `Omisiones ${x.omissions} de ${x.nGo} · TR ${fmtMs(x.meanRT)}`)); }
+  if (s.tasks.corsi) { const x = s.tasks.corsi.summary; k.push(kpi('Memoria: amplitud', `${x.fwd.span} y ${x.bwd.span}`, 'Mismo orden y orden inverso')); }
+  const rs = respStats(s);
+  k.push(kpi('Tiempo total', dur != null ? dur + ' min' : '—', `${s.pauses} pausa(s) · ${rs.n} respuestas`));
+
+  let body = '';
+  ['atencion', 'social', 'infancia', 'impacto'].filter(id => s.mods.includes(id)).forEach(id => body += ownSection(id, s));
+  ['phq9', 'gad7'].filter(id => s.mods.includes(id)).forEach(id => body += stdSection(id, s));
+  s.mods.filter(id => modDef(id, s)?.kind === 'custom').forEach(id => body += customSection(id, s));
+  if (s.tasks.sart) body += sartSection(s.tasks.sart.summary);
+  if (s.tasks.corsi) body += corsiSection(s.tasks.corsi.summary);
+  body += `<section class="sec"><h2>Cómo respondió</h2><div class="kpis">${kpi('Mediana por pregunta', rs.medRT ? fmt1(rs.medRT / 1000) + ' s' : '—', 'Desde que aparece hasta que responde')}${kpi('Respuestas en menos de 1 s', String(rs.fast), 'Pueden indicar respuestas apuradas')}${kpi('Cambios de respuesta', String(rs.changes), 'Al volver atrás')}${kpi('Preguntas no respondidas', String(rs.skipped), 'Eligió "Prefiero no responder"')}${kpi('Racha más larga con la misma opción', String(rs.same), 'Dentro de un mismo módulo')}</div></section>`;
+
+  R.innerHTML = `<div class="rhead"><div class="wrap"><h1>Informe para el profesional</h1><div class="meta"><span>Código <b>${esc(s.alias)}</b></span><span>${esc(s.age)} años</span><span>${new Date(s.startedAt).toLocaleString('es-CL', { dateStyle: 'medium', timeStyle: 'short' })}</span><span>${esc(s.context)}</span>${s.evaluator ? `<span>Profesional: ${esc(s.evaluator)}</span>` : ''}${s.demo ? '<span><b>Datos simulados</b></span>' : ''}</div></div></div>
+  <div class="wrap rep">
+    ${alerts.map(a => `<div class="alert" role="alert">${a}</div>`).join('')}
+    <p class="note" style="color:var(--ink);max-width:80ch">Este informe ordena lo que la persona respondió. No es un diagnóstico. Las pautas propias de Mirador no están validadas y no tienen puntos de corte: sirven para orientar la entrevista. Los instrumentos estandarizados se puntúan según sus autores.</p>
+    <div class="kpis">${k.join('')}</div>
+    ${body}
+    <section class="sec"><h2>Notas del profesional</h2><textarea id="proNotes" placeholder="Observaciones, contexto, próximos pasos">${esc(s.notes || '')}</textarea></section>
+    <section class="sec"><h2>Instrumentos y licencias</h2><ul class="note" style="color:var(--ink)">${s.mods.map(id => { const m = modDef(id, s); return `<li><b>${esc(m.title)}:</b> ${esc(m.kind === 'own' ? 'pauta de redacción propia de Mirador, sin validar.' : m.kind === 'task' ? (id === 'sart' ? 'tarea de respuesta sostenida a la atención (paradigma SART, Robertson y colegas, 1997), implementación propia sin normas.' : 'bloques de Corsi, implementación propia sin normas.') : (m.source || m.def?.source || ''))}</li>`; }).join('')}</ul></section>
+    <div class="actions noprint" id="repActions"><button class="main" data-dl="html">Descargar informe</button><button class="ghost" data-dl="csv">Descargar datos (CSV)</button><button class="ghost" data-dl="json">Descargar sesión (JSON)</button><button class="ghost" id="cpSum">Copiar resumen</button><button class="ghost" id="newSess">Nueva sesión</button>${!s.finishedAt && !s.demo ? '<button class="ghost" id="backResp">Volver al cuestionario</button>' : ''}</div>
+  </div>`;
+  const pn = R.querySelector('#proNotes'); pn.oninput = () => { s.notes = pn.value; clearTimeout(pn._t); pn._t = setTimeout(persist, 500); };
+  R.querySelectorAll('[data-dl]').forEach(b => b.onclick = () => download(b.dataset.dl));
+  R.querySelector('#cpSum').onclick = () => navigator.clipboard?.writeText(textSummary()).then(() => toast('Resumen copiado'), () => toast('No se pudo copiar aquí'));
+  R.querySelector('#newSess').onclick = () => { S.session = null; renderSaved(); show('setup'); window.scrollTo(0, 0); };
+  R.querySelector('#backResp') && (R.querySelector('#backResp').onclick = () => { show('resp'); renderStep(); });
+}
+function itemsTable(id, s, flagFn, scaleFn) {
+  const m = modDef(id, s), a = s.answers[id] || {};
+  return `<details><summary>Ver las ${m.items.length} respuestas</summary><div class="scroll"><table class="stack"><thead><tr><th>#</th><th>Pregunta</th><th>Respuesta</th><th>Tiempo</th></tr></thead><tbody>${m.items.map(([, t], i) => { const r = a[i]; const txt = !r ? 'Sin respuesta' : r.k < 0 ? 'Prefirió no responder' : scaleFn(i)[r.k].t; return `<tr class="${r && flagFn(r) ? 'flag' : ''}"><td>${i + 1}</td><td>${esc(t)}</td><td>${esc(txt)}${r?.changes ? ` <small class="muted">(cambió ${r.changes})</small>` : ''}</td><td class="n">${r ? fmt1(r.rt / 1000) + ' s' : ''}</td></tr>`; }).join('')}</tbody></table></div></details>`;
+}
+function ownSection(id, s) {
+  const m = modDef(id, s), sc = ownScore(id, s), a = s.answers[id] || {};
+  const max = m.scale.filter(o => o.v != null).length - 1;
+  const hi = m.items.map(([d, t], i) => ({ t, r: a[i] })).filter(x => x.r && x.r.v != null && x.r.v >= max - 1);
+  const words = { atencion: ['Seguido', 'Muy seguido'], social: ['Seguido', 'Muy seguido'], infancia: ['Bastante', 'Mucho'], impacto: ['Bastante', 'Mucho'] }[id];
+  const opens = (m.open || []).map(([k2, t]) => s.open[k2] ? `<h3 style="margin-top:14px">${esc(t)}</h3><div class="quote">${esc(s.open[k2])}</div>` : '').join('');
+  return `<section class="sec"><h2>${esc(m.title)}</h2><p class="note">Promedio por área de 0 (${esc(m.scale[0].t)}) a ${max} (${esc(m.scale[max].t)}). ${esc(m.frame)}</p>
+  <div class="bars">${sc.map(x => brow(x.label + (x.n === 1 ? ' (1 ítem)' : ''), x.mean, max, x.mean == null ? '—' : fmt1(x.mean), x.mean != null && x.mean >= max * .65)).join('')}</div>
+  ${hi.length ? `<h3 style="margin-top:16px">Marcadas como "${words[0]}" o "${words[1]}" (${hi.length})</h3><ul>${hi.map(x => `<li>${esc(x.t)} <span class="muted">· ${esc(m.scale[x.r.k].t)}</span></li>`).join('')}</ul>` : '<p class="muted" style="margin-top:12px">Ninguna pregunta en los dos niveles más altos.</p>'}
+  ${opens}${itemsTable(id, s, r => r.v != null && r.v >= max - 1, () => m.scale)}</section>`;
+}
+function stdSection(id, s) {
+  const m = modDef(id, s), p = stdScore(id, s), a = s.answers[id] || {};
+  const bands = id === 'phq9' ? PHQ_BANDS : GAD_BANDS, max = id === 'phq9' ? 27 : 21;
+  const fx = id === 'phq9' && a.f ? `<p>Dificultad funcional: <b>${esc(m.extra.scale[a.f.k].t)}</b></p>` : '';
+  return `<section class="sec"><h2>${esc(m.title)}</h2>${p.complete ? `<p>Puntaje total <b>${p.total} de ${max}</b>, severidad <b>${band(p.total, bands)}</b>. Rangos de los autores: ${bands.map(([hi], i) => `${i ? bands[i - 1][0] + 1 : 0} a ${hi} ${bands[i][1]}`).join(', ')}.</p>` : `<p>Incompleto: ${p.answered} de ${p.n} ítems. No se calcula el total.</p>`}${fx}
+  <div class="bars">${m.items.map(([, t], i) => brow((i + 1) + '. ' + t.slice(0, 48) + (t.length > 48 ? '…' : ''), p.vals[i], 3, p.vals[i] == null ? '—' : String(p.vals[i]), p.vals[i] >= 2 || (id === 'phq9' && i === 8 && p.vals[i] > 0))).join('')}</div>
+  ${itemsTable(id, s, r => r.v >= 2, () => m.scale)}</section>`;
+}
+function customSection(id, s) {
+  const m = modDef(id, s), c = customScore(id, s), a = s.answers[id] || {};
+  let main = '';
+  if (c.asrs) {
+    main = `<p>${c.complete ? `<b>${c.n} de 6</b> respuestas en la zona sombreada. ${c.n >= 4 ? 'Según el algoritmo de los autores, 4 o más indica síntomas altamente consistentes con TDAH en adultos y amerita una evaluación más completa.' : 'Según el algoritmo de los autores, menos de 4 no indica un cribado positivo.'}` : `Incompleto: ${c.answered} de 6 ítems.`}</p>
+    <div class="scroll"><table class="asrs"><thead><tr><th>Ítem</th>${m.scale.map(o => `<th style="text-align:center">${esc(o.t)}</th>`).join('')}</tr></thead><tbody>${m.items.map(([, t], i) => `<tr><td>${i + 1}. ${esc(t)}</td>${m.scale.map((_, k2) => `<td class="${k2 >= (i < 3 ? 2 : 3) ? 'sh' : ''} ${c.ks[i] === k2 ? 'x' : 'c'}">${c.ks[i] === k2 ? 'X' : ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="note">Las celdas sombreadas son las que cuentan para el cribado, como en el formulario oficial.</p>`;
+  } else if (!c.none) main = `<p>${c.complete ? `Suma de ítems: <b>${c.total}</b>. Interpreta este total según el manual del instrumento.` : `Incompleto: ${c.answered} de ${c.n} ítems.`}</p>`;
+  return `<section class="sec"><h2>${esc(m.title)}</h2>${main}${itemsTable(id, s, () => false, () => m.scale)}</section>`;
+}
+function sartSection(x) {
+  return `<section class="sec"><h2>Tarea de atención</h2><p class="note">Números del 1 al 9 en orden aleatorio; responder a todos menos al 3 (${x.nGo} ensayos de respuesta y ${x.nNogo} de inhibición). Sin normas: compara con la impresión clínica y, si aplicas en varias personas, con tu propia muestra.</p>
+  <div class="kpis">${kpi('Errores de comisión', `${x.commissions} de ${x.nNogo}`, 'Respondió ante el 3 (control de impulsos)')}${kpi('Omisiones', `${x.omissions} de ${x.nGo}`, 'No respondió a un número (atención)')}${kpi('Tiempo de reacción', fmtMs(x.meanRT), 'Promedio en aciertos')}${kpi('Variabilidad del TR', x.cvRT == null ? '—' : fmt1(x.cvRT * 100) + '%', 'Coeficiente de variación; DE ' + fmtMs(x.sdRT))}${kpi('Anticipaciones', String(x.anticip), 'Respuestas en menos de 100 ms')}</div>
+  <div class="scroll"><table><thead><tr><th>Mitad</th><th>Omisiones</th><th>Comisiones</th><th>TR medio</th></tr></thead><tbody><tr><td>Primera</td><td class="n">${fmtP(x.h1.om)}</td><td class="n">${fmtP(x.h1.com)}</td><td class="n">${fmtMs(x.h1.rt)}</td></tr><tr><td>Segunda</td><td class="n">${fmtP(x.h2.om)}</td><td class="n">${fmtP(x.h2.com)}</td><td class="n">${fmtMs(x.h2.rt)}</td></tr></tbody></table></div>
+  <p class="note">TR en los 4 ensayos previos a un error con el 3: ${fmtMs(x.rtBeforeErr)}; previos a una inhibición correcta: ${fmtMs(x.rtBeforeOk)}. Un TR más rápido antes de los errores sugiere respuesta automática.</p></section>`;
+}
+function corsiSection(x) {
+  return `<section class="sec"><h2>Tarea de memoria</h2><p class="note">Bloques de Corsi en pantalla, dos intentos por largo desde 3; termina cuando fallan ambos. La amplitud es el largo mayor con al menos un acierto. Sin normas para esta versión.</p><div class="kpis">${kpi('Amplitud en el mismo orden', String(x.fwd.span), `${x.fwd.correct} de ${x.fwd.n} correctas · puntaje total ${x.fwd.total}`)}${kpi('Amplitud en orden inverso', String(x.bwd.span), `${x.bwd.correct} de ${x.bwd.n} correctas · puntaje total ${x.bwd.total}`)}</div></section>`;
+}
+
+/* ================= exports ================= */
+function fileBase() { const s = S.session; return `mirador_${(s.alias || 'sesion').replace(/[^\w-]+/g, '_')}_${s.startedAt.slice(0, 10)}`; }
+function csv() {
+  const s = S.session, rows = [['modulo', 'item', 'texto', 'respuesta', 'valor', 'tiempo_ms', 'cambios']];
+  s.mods.forEach(id => { const m = modDef(id, s); if (!m || m.kind === 'task') return; const a = s.answers[id] || {}; m.items.forEach(([, t], i) => { const r = a[i]; rows.push([id, i + 1, t, r ? (r.k < 0 ? 'no responde' : m.scale[r.k].t) : '', r?.v ?? '', r?.rt ?? '', r?.changes ?? '']); }); if (a.f) rows.push([id, 'dificultad', m.extra.t, m.extra.scale[a.f.k].t, a.f.v, a.f.rt, a.f.changes]); });
+  Object.entries(s.open).forEach(([k2, v]) => rows.push(['abierta', k2, '', v, '', '', '']));
+  rows.push([]); rows.push(['tarea', 'ensayo', 'fase', 'estimulo', 'respuesta', 'correcto', 'tr_ms']);
+  if (s.tasks.sart) s.tasks.sart.trials.forEach(t => rows.push(['sart', t.trial, t.phase, t.digit, t.resp, t.correct, t.rt ?? '']));
+  if (s.tasks.corsi) s.tasks.corsi.trials.forEach((t, i) => rows.push(['corsi_' + t.dir, i + 1, 'largo ' + t.len, t.seq, t.resp, t.correct, t.rt]));
+  return rows.map(r => r.map(v => /[",;\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v).join(',')).join('\n');
+}
+function textSummary() {
+  const s = S.session, L = [`Mirador (prototipo, no diagnóstico). Código ${s.alias}, ${s.age} años, ${new Date(s.startedAt).toLocaleDateString('es-CL')}.`];
+  if (s.answers.phq9?.[8]?.v > 0) L.push('ALERTA: PHQ-9 ítem 9 mayor que 0.');
+  if (s.mods.includes('phq9')) { const p = stdScore('phq9', s); L.push(p.complete ? `PHQ-9: ${p.total}/27 (${band(p.total, PHQ_BANDS)}).` : 'PHQ-9 incompleto.'); }
+  if (s.mods.includes('gad7')) { const g = stdScore('gad7', s); L.push(g.complete ? `GAD-7: ${g.total}/21 (${band(g.total, GAD_BANDS)}).` : 'GAD-7 incompleto.'); }
+  s.mods.filter(id => modDef(id, s)?.kind === 'custom').forEach(id => { const c = customScore(id, s); if (c.asrs) L.push(c.complete ? `ASRS v1.1 6 preguntas: ${c.n}/6 en zona sombreada (${c.n >= 4 ? 'positivo' : 'negativo'}).` : 'ASRS incompleto.'); else if (!c.none) L.push(`${modDef(id, s).title}: ${c.complete ? c.total : 'incompleto'}.`); });
+  ['atencion', 'social', 'infancia', 'impacto'].filter(id => s.mods.includes(id)).forEach(id => L.push(`${modDef(id, s).title}: ` + ownScore(id, s).map(x => `${x.label} ${fmt1(x.mean)}`).join(', ') + '.'));
+  if (s.tasks.sart) { const x = s.tasks.sart.summary; L.push(`Tarea de atención: comisiones ${x.commissions}/${x.nNogo}, omisiones ${x.omissions}/${x.nGo}, TR ${fmtMs(x.meanRT)}, CV ${x.cvRT == null ? '—' : fmt1(x.cvRT * 100) + '%'}.`); }
+  if (s.tasks.corsi) { const x = s.tasks.corsi.summary; L.push(`Tarea de memoria: amplitud ${x.fwd.span} directa, ${x.bwd.span} inversa.`); }
+  if (s.notes) L.push('Notas: ' + s.notes);
+  return L.join('\n');
+}
+function reportHTML() {
+  const css = [...document.querySelectorAll('style')].map(x => x.textContent).join('\n');
+  const clone = $('#v-report').cloneNode(true);
+  clone.querySelector('#repActions')?.remove();
+  clone.querySelectorAll('details').forEach(d => d.setAttribute('open', ''));
+  clone.querySelectorAll('textarea').forEach(t => { const p = document.createElement('div'); p.className = 'quote'; p.textContent = S.session.notes || '—'; t.replaceWith(p); });
+  return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Informe Mirador ${esc(S.session.alias)}</title><style>${css}</style></head><body>${clone.innerHTML}</body></html>`;
+}
+let dlP = null;
+async function download(kind) {
+  const data = kind === 'json' ? JSON.stringify(S.session, null, 2) : kind === 'csv' ? csv() : reportHTML();
+  const filename = `${fileBase()}.${kind}`;
+  try { const d = await Promise.race([dlP || Promise.resolve(null), new Promise(r => setTimeout(() => r(null), 4000))]); if (d) { await d.save({ filename, data }); toast('Archivo listo'); return; } }
+  catch (e) { if (e && (e.code === 'declined' || e.code === 'cancelled')) return; }
+  navigator.clipboard?.writeText(data).then(() => toast('Aquí no se puede descargar: el contenido quedó copiado'), () => toast('No se pudo descargar aquí'));
+}
+
+/* ================= demo ================= */
+function demoSession() {
+  const s = { id: 'demo', demo: true, app: 'Mirador v0.1 (prototipo)', alias: 'EJEMPLO', age: 29, evaluator: '', context: 'Prueba del equipo', fs: 1, saveLocal: false, mods: ['atencion', 'infancia', 'social', 'phq9', 'gad7', 'impacto', 'sart', 'corsi'], custom: {}, startedAt: new Date(Date.now() - 31 * 60000).toISOString(), finishedAt: new Date().toISOString(), answers: {}, open: { cuesta: 'Terminar informes en el trabajo y no olvidar pagos.', ayuda: 'Las listas en el celular y salir a correr.', mas: '' }, tasks: {}, times: {}, pauses: 1, notes: 'Datos simulados para mostrar el formato.' };
+  const gauss = (m, d) => m + d * Math.sqrt(-2 * Math.log(Math.random() || 1e-9)) * Math.cos(2 * Math.PI * Math.random());
+  const prof = { atencion: [3, 3, 2, 4, 3, 4, 4, 3, 3, 2, 3, 2, 2, 3, 2, 3, 2, 4], infancia: [2, 3, 2, 1, 1, 1, 0, 2], social: [1, 1, 2, 1, 1, 2, 1, 3, 2, 2, 2, 1, 2, 1], phq9: [1, 1, 2, 2, 1, 1, 2, 0, 0], gad7: [2, 2, 1, 2, 1, 2, 0], impacto: [3, 2, 3, 2, 2, 5] };
+  Object.entries(prof).forEach(([id, ks]) => { s.answers[id] = {}; ks.forEach((k, i) => { const v = MODS[id].scale[k].v; s.answers[id][i] = { k, v, rt: Math.round(Math.max(900, gauss(4200, 1600))), changes: Math.random() < .08 ? 1 : 0, skipped: 0 }; }); });
+  s.answers.phq9.f = { k: 1, v: 1, rt: 5200, changes: 0, skipped: 0 };
+  const sartT = []; let seq = shuffle([].concat(...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => Array(12).fill(d))));
+  seq.forEach((d, i) => { const go = d !== 3, late = i > 54; const resp = go ? Math.random() > (late ? .07 : .03) : Math.random() < (late ? .5 : .33); const rt = resp ? Math.round(Math.max(150, go ? gauss(360 + (late ? 20 : 0), 90) : gauss(300, 60))) : null; sartT.push({ phase: 'test', trial: i + 1, digit: d, go: +go, resp: +resp, rt, correct: go ? +resp : +!resp }); });
+  s.tasks.sart = { trials: sartT, summary: sumSart(sartT) };
+  const co = []; [['directo', 6], ['inverso', 5]].forEach(([dir, span]) => { for (let len = 3; len <= span + 1; len++) for (let j = 0; j < 2; j++) co.push({ phase: 'test', dir, len, seq: '', resp: '', correct: len <= span ? +(j === 0 || Math.random() > .3) : 0, rt: 3000 + len * 600 }); });
+  s.tasks.corsi = { trials: co, summary: sumCorsi(co) };
+  return s;
+}
+$('#demoBtn').onclick = () => { S.session = demoSession(); openReport(); };
+
+/* ================= boot ================= */
+function start(data) {
+  data = data || {};
+  renderMods(); renderInst(); renderSaved();
+  if (data.form) { $('#f-alias').value = data.form.a || ''; $('#f-age').value = data.form.g || ''; $('#f-eval').value = data.form.e || ''; }
+  ['#f-alias', '#f-age', '#f-eval'].forEach(q => $(q).addEventListener('input', hot));
+  try { dlP = window.claude?.use ? window.claude.use('downloads').catch(() => null) : null; } catch (e) {}
+  let sess = data.session || (data.sid ? load(KS).find(x => x.id === data.sid) : null);
+  if (sess) {
+    S.session = sess;
+    if (data.view === 'report') { openReport(); return; }
+    if (data.view === 'resp') { buildSteps(); S.pos = Math.min(data.pos || 0, S.steps.length - 1); if (S.steps[S.pos].type === 'task') S.session.tasks[S.steps[S.pos].mod] = S.session.tasks[S.steps[S.pos].mod] || null; show('resp'); renderStep(); return; }
+  }
+  show('setup');
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

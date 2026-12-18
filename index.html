@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lumi: apoyo a la evaluación de TDAH y TEA</title>
+<meta name="description" content="Lumi reúne dos módulos de apoyo a la evaluación: Isla Brillante para niños de 6 a 12 años y Mirador para adultos. No diagnostica; los datos quedan en el navegador.">
+<meta name="robots" content="noindex">
+<style>
+:root{color-scheme:light dark;
+--sea:#0e7c86;--deep:#0a4652;--sun:#ffc531;--coral:#ff6a4d;--slate:#33495b;
+--bg:light-dark(#fff8ec,#0b1d23);--paper:light-dark(#ffffff,#112b33);--ink:light-dark(#12333a,#e8f4f2);--soft:light-dark(#5b7378,#9fbcbf);--line:light-dark(#e9dcc3,#24464f)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+header{background:var(--deep);color:#fff;padding:40px 0 48px}
+header .wrap{display:flex;align-items:center;gap:28px;flex-wrap:wrap}
+header svg{width:120px;height:130px;flex:none}
+h1{font-size:clamp(40px,7vw,64px);line-height:1;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:26px;margin:0 0 8px;line-height:1.15}
+h3{font-size:19px;margin:0 0 6px}
+header p{margin:0;max-width:52ch;font-size:19px;opacity:.92}
+main{padding:36px 0 56px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
+.card{background:var(--paper);border:2px solid var(--line);border-radius:20px;padding:24px;display:flex;flex-direction:column}
+.card .tag{display:inline-block;font-size:14px;font-weight:700;padding:3px 10px;border-radius:999px;margin-bottom:12px;align-self:flex-start}
+.isla .tag{background:#ffe2a0;color:#5a3a1a}.mira .tag{background:#c9d6df;color:#1b2a33}
+.card ul{padding-left:20px;margin:6px 0 18px;color:var(--soft)}
+.card a.go{margin-top:auto;display:inline-block;text-align:center;text-decoration:none;font-weight:700;border-radius:14px;padding:12px 18px;color:#fff}
+.isla a.go{background:var(--coral)}.mira a.go{background:var(--slate)}
+a.go:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+.note{margin-top:28px;background:var(--paper);border-left:6px solid var(--sun);border-radius:12px;padding:18px 22px}
+.note p{margin:.2em 0 .6em}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;margin-top:28px}
+.grid2 div{padding:0 4px}
+.grid2 p{margin:0;color:var(--soft)}
+footer{border-top:2px solid var(--line);padding:22px 0;color:var(--soft);font-size:15px}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <svg viewBox="0 0 120 130" aria-hidden="true"><path d="M60 22 Q62 10 66 6" stroke="#5a3a1a" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="66" cy="7" r="8" fill="#fff36a"/><circle cx="66" cy="7" r="13" fill="#fff36a" opacity=".35"/><path d="M22 78 Q16 100 30 112 L90 112 Q104 100 98 78 Z" fill="#ff9f1c"/><ellipse cx="60" cy="68" rx="42" ry="44" fill="#ffb627"/><ellipse cx="60" cy="84" rx="25" ry="22" fill="#ffe3a3"/><ellipse cx="24" cy="88" rx="9" ry="13" fill="#ff9f1c" transform="rotate(25 24 88)"/><ellipse cx="96" cy="88" rx="9" ry="13" fill="#ff9f1c" transform="rotate(-25 96 88)"/><ellipse cx="44" cy="58" rx="11" ry="12.5" fill="#fff"/><ellipse cx="76" cy="58" rx="11" ry="12.5" fill="#fff"/><circle cx="44" cy="59" r="5.6" fill="#1b2a33"/><circle cx="76" cy="59" r="5.6" fill="#1b2a33"/><circle cx="46" cy="56.5" r="1.8" fill="#fff"/><circle cx="78" cy="56.5" r="1.8" fill="#fff"/><ellipse cx="32" cy="74" rx="6" ry="3.5" fill="#ff7a59" opacity=".6"/><ellipse cx="88" cy="74" rx="6" ry="3.5" fill="#ff7a59" opacity=".6"/><path d="M52 76 Q60 83 68 76" stroke="#7a3d12" stroke-width="3.2" fill="none" stroke-linecap="round"/></svg>
+    <div>
+      <h1>Lumi</h1>
+      <p>Herramientas amables para apoyar la evaluación de TDAH y TEA, en niños y en adultos. Las aplica un profesional y el informe es para el profesional.</p>
+    </div>
+  </div>
+</header>
+<main>
+  <div class="wrap">
+    <div class="cards">
+      <article class="card isla">
+        <span class="tag">Niños de 6 a 12 años</span>
+        <h2>Isla Brillante</h2>
+        <p>Cinco minijuegos en una isla, guiados por Lumi. Cada uno se basa en una tarea conocida de la neuropsicología.</p>
+        <ul>
+          <li>Atención sostenida e inhibición (tipo go/no-go)</li>
+          <li>Control de interferencia (tipo flanker)</li>
+          <li>Memoria de trabajo visoespacial (tipo Corsi)</li>
+          <li>Reconocimiento de emociones y seguimiento de mirada</li>
+        </ul>
+        <a class="go" href="isla-brillante/index.html">Abrir Isla Brillante</a>
+      </article>
+      <article class="card mira">
+        <span class="tag">Adultos</span>
+        <h2>Mirador</h2>
+        <p>Cuestionarios presentados de a una pregunta, con pausas, letra grande y lectura en voz alta opcional.</p>
+        <ul>
+          <li>Escalas propias de atención, infancia, lo social y lo sensorial, e impacto</li>
+          <li>PHQ-9 y GAD-7 con su redacción original</li>
+          <li>Plantilla para el ASRS v1.1 de 6 preguntas</li>
+          <li>Dos tareas breves opcionales de atención y memoria</li>
+        </ul>
+        <a class="go" href="mirador/index.html">Abrir Mirador</a>
+      </article>
+    </div>
+
+    <div class="note">
+      <h3>Lumi no diagnostica</h3>
+      <p>Lumi ordena observaciones y respuestas para que el profesional las sume a su evaluación clínica. No reemplaza una entrevista, una evaluación estandarizada ni el criterio de quien evalúa.</p>
+      <p>Es un prototipo en etapa de validación. Sus tareas y escalas propias no tienen normas por edad ni puntos de corte.</p>
+    </div>
+
+    <div class="grid2">
+      <div><h3>Los datos quedan en el navegador</h3><p>No hay servidor ni cuentas. Las sesiones se guardan solo en el dispositivo y el informe se descarga como archivo.</p></div>
+      <div><h3>Pensado para quien responde</h3><p>Instrucciones cortas, práctica antes de cada tarea, pausas y la opción de parar en cualquier momento.</p></div>
+      <div><h3>Con alerta de seguridad</h3><p>Si una persona adulta marca la pregunta 9 del PHQ-9, Mirador le muestra líneas de ayuda y deja una alerta al inicio del informe.</p></div>
+    </div>
+  </div>
+</main>
+<footer><div class="wrap">Lumi, versión 0.1 (prototipo, diciembre de 2026). La documentación para validación está en la carpeta docs del repositorio.</div></footer>
+</body>
+</html>
