@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel · Lumi</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="../shared/lumi.css">
+<script src="../shared/lumi-store.js"></script>
+<style>
+/* ---------- panel ---------- */
+.page-head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 20px;margin:28px 0 18px}
+.page-head h1{margin:0;font-size:clamp(26px,4vw,34px);line-height:1.1;letter-spacing:-.01em}
+.page-head p{margin:4px 0 0;color:var(--soft);max-width:62ch}
+.page-head .actions{margin-inline-start:auto}
+.crumbs{font-size:14px;color:var(--soft);margin-top:22px}
+.crumbs a{color:var(--soft)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px}
+.kpi{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.kpi span{display:block;font-size:13px;color:var(--soft);font-weight:600}
+.kpi b{display:block;font-size:28px;line-height:1.2;margin-top:2px;font-variant-numeric:tabular-nums}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:6px 0 12px}
+.toolbar input[type=search]{flex:1;min-width:200px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:600;min-height:36px;color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+/* tabla de personas */
+.ptable{width:100%;border-collapse:collapse;background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.ptable th{font-size:13px;text-align:left;color:var(--soft);font-weight:700;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--bg2)}
+.ptable td{padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top;font-size:15px}
+.ptable tr:last-child td{border-bottom:0}
+.ptable tbody tr{cursor:pointer}
+.ptable tbody tr:hover{background:var(--bg2)}
+.ptable a.code{font-weight:800;color:var(--ink);text-decoration:none;font-size:16px}
+.ptable .sub{color:var(--soft);font-size:13px}
+@media (max-width:760px){
+  .ptable thead{display:none}
+  .ptable,.ptable tbody,.ptable tr,.ptable td{display:block;width:100%}
+  .ptable tr{border-bottom:1px solid var(--line);padding:10px 0}
+  .ptable td{border:0;padding:3px 14px}
+  .ptable td[data-l]::before{content:attr(data-l) ": ";color:var(--soft);font-size:13px;font-weight:600}
+}
+
+/* perfil */
+.phead{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:20px 22px;display:grid;grid-template-columns:1fr auto;gap:16px 24px;align-items:start}
+.phead h1{margin:0;font-size:32px;letter-spacing:-.01em}
+.phead .facts{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--soft);font-size:15px;margin-top:4px}
+.phead .reason{margin:10px 0 0;max-width:70ch}
+.apply{display:grid;gap:10px;min-width:260px}
+.apply a.btn{justify-content:space-between}
+.apply small{display:block;font-weight:500;font-size:12.5px;opacity:.9}
+.more{display:flex;gap:8px;flex-wrap:wrap;grid-column:1/-1;border-top:1px solid var(--line);padding-top:12px}
+@media (max-width:760px){.phead{grid-template-columns:1fr}.apply{min-width:0}}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:22px 0 18px;overflow-x:auto;scrollbar-width:none}
+.tabs a{padding:10px 14px;text-decoration:none;color:var(--soft);font-weight:700;border-bottom:3px solid transparent;white-space:nowrap;font-size:15px}
+.tabs a[aria-current=page]{color:var(--ink);border-color:var(--accent)}
+.tabs a .n{font-weight:600;font-size:12px;background:var(--bg2);border-radius:999px;padding:1px 7px;margin-inline-start:4px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
+.sec{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+.sec h2{font-size:18px;margin:0 0 4px}
+.sec>p.note{margin:0 0 12px;color:var(--soft);font-size:14px}
+.scr{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.scard{border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.scard .t{font-weight:700;font-size:14px}
+.scard .v{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.25}
+.scard .v small{font-size:14px;color:var(--soft);font-weight:600}
+.scard .d{font-size:13px;color:var(--soft)}
+.status{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;border-radius:999px;padding:3px 10px 3px 6px;margin:6px 0 4px;border:1px solid}
+.status svg{width:16px;height:16px;flex:none}
+.status.pos{color:var(--ink);border-color:var(--serious);background:color-mix(in srgb,var(--serious) 14%,transparent)}
+.status.neg{color:var(--ink);border-color:var(--line);background:var(--bg2)}
+.status.crit{color:var(--ink);border-color:var(--critical);background:color-mix(in srgb,var(--critical) 12%,transparent)}
+.alert{display:flex;gap:12px;align-items:flex-start;border:2px solid var(--critical);background:color-mix(in srgb,var(--critical) 8%,var(--paper));border-radius:14px;padding:12px 16px;margin:14px 0}
+.alert svg{width:22px;height:22px;flex:none;margin-top:2px;color:var(--critical)}
+.alert p{margin:0}
+.alert .actions{margin-top:8px}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line)}
+.list li:last-child{border-bottom:0}
+.list .grow{flex:1;min-width:200px}
+.list .sub{color:var(--soft);font-size:13.5px}
+.mtag{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:2px 8px;vertical-align:1px;white-space:nowrap}
+.mtag.isla{background:#ffe2a0;color:#4a300f}.mtag.mirador{background:#cfe0ec;color:#163247}
+.mtag.demo{background:var(--bg2);color:var(--soft)}
+.latest{display:grid;gap:14px}
+.latest h3{font-size:14px;margin:0 0 4px;color:var(--soft)}
+.mrow{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px dashed var(--line);font-size:14.5px}
+.mrow:last-child{border-bottom:0}
+.mrow b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.empty{text-align:center;padding:36px 18px;color:var(--soft)}
+.empty h2{color:var(--ink)}
+
+/* evolución */
+.egroup{margin:0 0 26px}
+.egroup>h2{font-size:18px;margin:0 0 10px}
+.charts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.chart{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 14px 8px;position:relative}
+.chart .ct{font-weight:700;font-size:14px;line-height:1.3}
+.chart .cv{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;margin-top:2px}
+.chart .cv small{font-size:13px;color:var(--soft);font-weight:600;margin-inline-start:6px}
+.chart svg{width:100%;height:auto;display:block;margin-top:4px;overflow:visible}
+.chart .grid line{stroke:var(--grid);stroke-width:1}
+.chart .axis text{fill:var(--soft);font-size:10.5px}
+.chart .ref line{stroke:var(--soft);stroke-width:1.5;stroke-dasharray:6 4}
+.chart .ref text{fill:var(--soft);font-size:10.5px;font-weight:700}
+.chart .ln{fill:none;stroke:var(--series);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.chart .pt{fill:var(--series);stroke:var(--paper);stroke-width:2}
+.chart .hit{fill:transparent;cursor:pointer;outline:none}
+.chart .hit:focus-visible+.pt,.chart .hit:hover+.pt{r:6}
+.chart details{font-size:13px;color:var(--soft);margin-top:2px}
+.chart details table{width:100%;border-collapse:collapse;margin-top:4px;font-variant-numeric:tabular-nums}
+.chart details td,.chart details th{padding:3px 4px;border-bottom:1px solid var(--line);text-align:left;color:var(--ink)}
+.tip{position:fixed;z-index:60;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;border-radius:8px;padding:6px 10px;box-shadow:0 4px 18px rgba(0,0,0,.2);max-width:240px}
+.tip b{display:block}
+
+/* clínica */
+.cond{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.cond-h{display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap}
+.cond-h h3{margin:0;font-size:17px;flex:1;min-width:200px}
+.kind{font-size:12.5px;font-weight:800;border-radius:999px;padding:3px 10px;border:1px solid var(--line)}
+.kind.hipotesis{border-color:var(--warning);background:color-mix(in srgb,var(--warning) 18%,transparent)}
+.kind.diagnostico{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.kind.descartado{background:var(--bg2);color:var(--soft)}
+.kind.nota{background:var(--bg2)}
+.hist{list-style:none;margin:10px 0 0;padding:0 0 0 14px;border-left:2px solid var(--line)}
+.hist li{margin:0 0 10px;font-size:14.5px}
+.hist .sub{color:var(--soft);font-size:13px}
+.hist .basis{white-space:pre-wrap;margin:2px 0 0}
+fieldset{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0}
+legend{font-weight:700;font-size:14px;padding:0 4px}
+.radios{display:grid;gap:6px}
+.radios label{display:flex;gap:8px;align-items:flex-start;font-weight:600}
+.radios small{display:block;color:var(--soft);font-weight:500}
+.checks{max-height:180px;overflow:auto;display:grid;gap:4px}
+.checks label{display:flex;gap:8px;align-items:center;font-size:14px;font-weight:500}
+.datablock{display:grid;gap:16px}
+.danger-zone{border-color:color-mix(in srgb,var(--critical) 45%,var(--line))}
+@media print{
+  .nav,.tabs,.apply,.more,.actions,.toolbar,button,.btn,.chart details,footer{display:none!important}
+  body{background:#fff;color:#000}
+  .sec,.chart,.phead,.kpi{break-inside:avoid;border-color:#bbb}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#app">Ir al contenido</a>
+<header class="nav"><div class="wrap">
+  <a class="logo" href="../index.html" aria-label="Lumi, inicio"><span class="mark" aria-hidden="true"></span>Lumi</a>
+  <nav aria-label="Principal">
+    <a href="../index.html">Inicio</a>
+    <a href="#/" data-nav="personas">Personas</a>
+    <a href="../isla-brillante/index.html">Isla Brillante</a>
+    <a href="../mirador/index.html">Mirador</a>
+    <a href="#/datos" data-nav="datos">Datos y respaldo</a>
+  </nav>
+</div></header>
+
+<main id="app" tabindex="-1"><div class="wrap"><p class="muted" style="padding:40px 0">Cargando…</p></div></main>
+<footer class="foot"><div class="wrap">Lumi 0.2 · prototipo sin validar · no diagnostica · los datos quedan en este navegador.</div></footer>
+<div id="modalRoot"></div>
+<div class="tip" id="tip" hidden></div>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const LS = window.LumiStore;
+const app = $('#app');
+const MOD = { isla: { name: 'Isla Brillante', path: '../isla-brillante/index.html' }, mirador: { name: 'Mirador', path: '../mirador/index.html' } };
+const nf1 = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 1 });
+const nf2 = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 2, minimumFractionDigits: 2 });
+const dShort = d => new Date(d).toLocaleDateString('es-CL', { day: 'numeric', month: 'short', year: 'numeric' });
+const dTiny = d => new Date(d).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' });
+const ICON = {
+  alert: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17.5v.01"/></svg>',
+  up: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 16V8M8.5 11.5 12 8l3.5 3.5"/></svg>',
+  ok: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/></svg>'
+};
+
+function fmt(m, v) {
+  if (v == null || !isFinite(v)) return '—';
+  switch (m.unit) {
+    case 'pct': return Math.round(v * 100) + ' %';
+    case 'ms': return Math.round(v) + ' ms';
+    case 'ratio': return nf2.format(v);
+    case 'num': return nf2.format(v);
+    case 'mean': return nf1.format(v) + (m.max != null ? ' de ' + m.max : '');
+    case 'score': return v + (m.max != null ? ' de ' + m.max : '');
+    default: return nf1.format(v);
+  }
+}
+function fmtDelta(m, d) {
+  if (d == null || !isFinite(d) || Math.abs(d) < 1e-9) return 'sin cambio';
+  const s = d > 0 ? '+' : '−', a = Math.abs(d);
+  const v = m.unit === 'pct' ? Math.round(a * 100) + ' pts' : m.unit === 'ms' ? Math.round(a) + ' ms' : (m.unit === 'ratio' || m.unit === 'num') ? nf2.format(a) : nf1.format(a);
+  return s + v;
+}
+function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 3200); }
+
+/* ---------- modal ---------- */
+function modal(html, { wide } = {}) {
+  const root = $('#modalRoot');
+  const last = document.activeElement;
+  root.innerHTML = `<div class="modal" role="dialog" aria-modal="true"><div class="box ${wide ? 'wide' : ''}">${html}</div></div>`;
+  const m = root.firstChild;
+  m.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  m.addEventListener('click', e => { if (e.target === m) close(); });
+  function close() { root.innerHTML = ''; last?.focus?.(); }
+  m.close = close;
+  setTimeout(() => m.querySelector('input:not([type=hidden]):not([readonly]),textarea,select,button')?.focus(), 30);
+  return m;
+}
+function confirmBox(text, okLabel, { danger } = {}) {
+  return new Promise(res => {
+    const m = modal(`<p style="font-weight:700;margin-top:0">${esc(text)}</p><div class="actions"><button class="btn ${danger ? 'danger' : 'primary'}" data-ok>${esc(okLabel)}</button><button class="btn ghost" data-no>Cancelar</button></div>`);
+    m.querySelector('[data-ok]').onclick = () => { m.close(); res(true); };
+    m.querySelector('[data-no]').onclick = () => { m.close(); res(false); };
+  });
+}
+function download(name, text, type = 'application/json') {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+function pickFile(accept = '.json,application/json') {
+  return new Promise(res => { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.onchange = () => { const f = i.files[0]; if (!f) return res(null); f.text().then(res, () => res(null)); }; i.click(); });
+}
+
+/* ---------- datos derivados ---------- */
+const byDate = (a, b) => String(a.startedAt).localeCompare(String(b.startedAt));
+function ageOf(p, when) { return LS.ageAt(p.birth, when); }
+function openAlerts(sessions) { return sessions.filter(s => (s.summary?.alerts || []).length && !s.alertReviewed); }
+function latestScreening(sessions) {
+  const out = {};
+  sessions.slice().sort(byDate).forEach(s => (s.summary?.screening || []).forEach(x => { (out[x.id] = out[x.id] || []).push(Object.assign({ date: s.startedAt, sessionId: s.id }, x)); }));
+  return out;
+}
+function series(sessions) {
+  const map = new Map();
+  sessions.slice().sort(byDate).forEach(s => (s.summary?.metrics || []).forEach(m => {
+    if (!map.has(m.key)) map.set(m.key, { key: m.key, label: m.label, group: m.group, module: m.module, unit: m.unit, max: m.max, cutoff: m.cutoff, points: [] });
+    map.get(m.key).points.push({ date: s.startedAt, value: m.value, sessionId: s.id, module: s.module });
+  }));
+  return [...map.values()];
+}
+const GROUP_ORDER = ['Ánimo y ansiedad', 'Atención e hiperactividad (autorreporte)', 'Atención sostenida e inhibición', 'Control de interferencia', 'Memoria de trabajo', 'Cognición social', 'Lo social, lo sensorial y las rutinas', 'Infancia (recuerdo propio)', 'Impacto en el día a día'];
+const groupRank = g => { const i = GROUP_ORDER.indexOf(g); return i < 0 ? 99 : i; };
+function sessionLine(s) {
+  const sm = s.summary;
+  if (!sm) return 'Sin resumen';
+  if (s.module === 'isla') return `${sm.done ?? '—'} de ${sm.total ?? '—'} estaciones${sm.short ? ' · versión corta' : ''}`;
+  const parts = (sm.screening || []).map(x => `${x.label} ${x.value}`);
+  const tasks = (sm.metrics || []).some(m => m.key.startsWith('mir.sart') || m.key.startsWith('mir.corsi'));
+  return parts.concat(tasks ? ['tareas breves'] : []).join(' · ') || 'Cuestionarios propios';
+}
+function statusOf(s) { return s.complete ? 'Completa' : (s.module === 'mirador' && !s.finishedAt ? 'Sin terminar' : 'Incompleta'); }
+
+/* ---------- router ---------- */
+let renderToken = 0;
+async function route() {
+  const tok = ++renderToken;
+  const h = location.hash.replace(/^#/, '') || '/';
+  const parts = h.split('/').filter(Boolean);
+  document.querySelectorAll('[data-nav]').forEach(a => a.removeAttribute('aria-current'));
+  try {
+    await LS.ready();
+    if (parts[0] === 'persona' && parts[1]) { document.querySelector('[data-nav=personas]').setAttribute('aria-current', 'page'); await viewProfile(decodeURIComponent(parts[1]), parts[2] || 'resumen', tok); }
+    else if (parts[0] === 'datos') { document.querySelector('[data-nav=datos]').setAttribute('aria-current', 'page'); await viewData(tok); }
+    else { document.querySelector('[data-nav=personas]').setAttribute('aria-current', 'page'); await viewPeople(tok); }
+  } catch (e) {
+    console.error(e);
+    app.innerHTML = `<div class="wrap"><div class="empty"><h2>No se pudo abrir el almacenamiento del navegador</h2><p>${esc(e.message || e)}</p><p>Lumi guarda los datos en el navegador (IndexedDB). Algunos navegadores lo bloquean en ventanas privadas o al abrir archivos sueltos. Prueba en una ventana normal o sirviendo la carpeta con un servidor local (ver README).</p></div></div>`;
+  }
+}
+addEventListener('hashchange', () => { route().then(() => { app.focus({ preventScroll: true }); window.scrollTo(0, 0); }); });
+
+/* ================= Personas ================= */
+let peopleFilter = { q: '', f: 'todas' };
+async function viewPeople(tok) {
+  const [profiles, sessions] = await Promise.all([LS.listProfiles(), LS.listSessions()]);
+  if (tok !== renderToken) return;
+  const byP = {}; sessions.forEach(s => (byP[s.profileId] = byP[s.profileId] || []).push(s));
+  const month = Date.now() - 30 * 864e5;
+  const alerts = openAlerts(sessions);
+  const rows = profiles.map(p => {
+    const ss = (byP[p.id] || []).sort(byDate);
+    const last = ss[ss.length - 1];
+    const scr = latestScreening(ss);
+    const pos = Object.values(scr).map(a => a[a.length - 1]).filter(x => x.positive);
+    return { p, ss, last, pos, alerts: openAlerts(ss).length };
+  }).sort((a, b) => String(b.last?.startedAt || b.p.updatedAt).localeCompare(String(a.last?.startedAt || a.p.updatedAt)));
+
+  app.innerHTML = `<div class="wrap">
+    <div class="page-head"><div><h1>Personas evaluadas</h1><p>Cada persona tiene un perfil con sus sesiones de Isla Brillante y Mirador, su evolución y tus hipótesis y diagnósticos.</p></div>
+      <div class="actions"><button class="btn primary" id="newP">Nueva persona</button></div></div>
+    ${profiles.length ? `<div class="kpis">
+      <div class="kpi"><span>Personas</span><b>${profiles.length}</b></div>
+      <div class="kpi"><span>Sesiones registradas</span><b>${sessions.length}</b></div>
+      <div class="kpi"><span>Sesiones, últimos 30 días</span><b>${sessions.filter(s => new Date(s.startedAt) >= month).length}</b></div>
+      <div class="kpi"><span>Alertas por revisar</span><b>${alerts.length}</b></div></div>` : ''}
+    ${alerts.map(s => { const p = profiles.find(x => x.id === s.profileId); return `<div class="alert" role="alert">${ICON.alert}<div><p><b>Alerta por revisar · ${esc(p?.code || '')}</b>, sesión del ${dShort(s.startedAt)}. ${esc(s.summary.alerts[0].text)}</p><div class="actions"><a class="btn small" href="#/persona/${encodeURIComponent(s.profileId)}">Abrir perfil</a></div></div></div>`; }).join('')}
+    ${profiles.length ? `<div class="toolbar"><label class="sr" for="q">Buscar por código o motivo</label><input type="search" id="q" placeholder="Buscar por código o motivo" value="${esc(peopleFilter.q)}">
+      <div class="chips" role="group" aria-label="Filtro">${[['todas', 'Todas'], ['alertas', 'Con alertas'], ['tamizaje', 'Tamizaje sobre el corte'], ['sin', 'Sin sesiones']].map(([k, l]) => `<button class="chip" data-f="${k}" aria-pressed="${peopleFilter.f === k}">${l}</button>`).join('')}</div></div>
+      <table class="ptable"><thead><tr><th>Código</th><th>Edad</th><th>Sesiones</th><th>Última sesión</th><th>Orientación</th></tr></thead><tbody id="rows"></tbody></table>
+      <p class="muted" id="nores" hidden>Ninguna persona coincide con la búsqueda.</p>`
+    : `<div class="sec empty"><h2>Todavía no hay personas</h2><p>Crea un perfil con un código (no el nombre) y desde ahí aplica Isla Brillante o Mirador. Para conocer el panel, carga datos de ejemplo simulados.</p><div class="actions" style="justify-content:center"><button class="btn primary" id="newP2">Nueva persona</button><button class="btn ghost" id="demoP">Cargar datos de ejemplo</button></div></div>`}
+  </div>`;
+
+  const draw = () => {
+    const q = peopleFilter.q.trim().toLowerCase();
+    const list = rows.filter(r => (!q || r.p.code.toLowerCase().includes(q) || (r.p.reason || '').toLowerCase().includes(q))
+      && (peopleFilter.f === 'todas' || (peopleFilter.f === 'alertas' && r.alerts) || (peopleFilter.f === 'tamizaje' && r.pos.length) || (peopleFilter.f === 'sin' && !r.ss.length)));
+    const tb = $('#rows'); if (!tb) return;
+    tb.innerHTML = list.map(({ p, ss, last, pos, alerts: na }) => {
+      const a = ageOf(p); const ni = ss.filter(s => s.module === 'isla').length, nm = ss.length - ni;
+      return `<tr data-id="${esc(p.id)}"><td><a class="code" href="#/persona/${encodeURIComponent(p.id)}">${esc(p.code)}</a>${p.demo ? ' <span class="mtag demo">ejemplo</span>' : ''}${p.reason ? `<div class="sub">${esc(p.reason.length > 70 ? p.reason.slice(0, 68) + '…' : p.reason)}</div>` : ''}</td>
+        <td data-l="Edad">${a != null ? a + ' años' : '—'}</td>
+        <td data-l="Sesiones">${ss.length ? `${ni ? `<span class="mtag isla">Isla ${ni}</span> ` : ''}${nm ? `<span class="mtag mirador">Mirador ${nm}</span>` : ''}` : '<span class="sub">Ninguna</span>'}</td>
+        <td data-l="Última sesión">${last ? dShort(last.startedAt) : '—'}</td>
+        <td data-l="Orientación">${na ? `<span class="status crit">${ICON.alert}Alerta</span> ` : ''}${pos.map(x => `<span class="status pos">${ICON.up}${esc(x.label)}</span>`).join(' ') || (na ? '' : '<span class="sub">—</span>')}</td></tr>`;
+    }).join('');
+    $('#nores').hidden = list.length > 0;
+    tb.querySelectorAll('tr').forEach(tr => tr.onclick = e => { if (e.target.closest('a')) return; location.hash = '#/persona/' + encodeURIComponent(tr.dataset.id); });
+  };
+  draw();
+  $('#q')?.addEventListener('input', e => { peopleFilter.q = e.target.value; draw(); });
+  app.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { peopleFilter.f = b.dataset.f; app.querySelectorAll('[data-f]').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); });
+  [$('#newP'), $('#newP2')].forEach(b => b && (b.onclick = () => profileForm()));
+  $('#demoP') && ($('#demoP').onclick = loadDemo);
+}
+
+/* ---------- formulario de persona ---------- */
+async function profileForm(p) {
+  const all = await LS.listProfiles();
+  const m = modal(`<h2 style="margin-top:0">${p ? 'Editar persona' : 'Nueva persona'}</h2>
+    <form id="pf" class="form">
+      <div class="field"><label for="pf-code">Código</label><input id="pf-code" maxlength="30" required value="${esc(p?.code || '')}" placeholder="Por ejemplo, N-014" autocomplete="off"><small>Usa un código, no el nombre ni el RUT.</small></div>
+      <div class="field"><label for="pf-birth">Mes y año de nacimiento</label><input id="pf-birth" type="month" value="${esc(p?.birth || '')}" max="${new Date().toISOString().slice(0, 7)}"><small>Sirve para calcular la edad en cada sesión. Puedes dejarlo vacío.</small></div>
+      <div class="field"><label for="pf-reason">Motivo de consulta</label><textarea id="pf-reason" rows="3" maxlength="600">${esc(p?.reason || '')}</textarea></div>
+      <div class="field"><label for="pf-pro">Profesional a cargo</label><input id="pf-pro" maxlength="60" value="${esc(p?.professional || '')}" placeholder="Opcional"></div>
+      <p class="err" id="pf-err" role="alert"></p>
+      <div class="actions"><button class="btn primary" type="submit">${p ? 'Guardar cambios' : 'Crear perfil'}</button><button class="btn ghost" type="button" data-no>Cancelar</button></div>
+    </form>`);
+  m.querySelector('[data-no]').onclick = m.close;
+  m.querySelector('#pf').onsubmit = async e => {
+    e.preventDefault();
+    const code = m.querySelector('#pf-code').value.trim();
+    if (all.some(x => x.code.toLowerCase() === code.toLowerCase() && x.id !== p?.id)) { m.querySelector('#pf-err').textContent = 'Ya hay una persona con ese código en este navegador.'; return; }
+    const o = Object.assign({}, p || {}, { code, birth: m.querySelector('#pf-birth').value || '', reason: m.querySelector('#pf-reason').value.trim(), professional: m.querySelector('#pf-pro').value.trim() });
+    try { const saved = await LS.saveProfile(o); m.close(); toast(p ? 'Cambios guardados' : 'Perfil creado'); if (p) route(); else location.hash = '#/persona/' + encodeURIComponent(saved.id); }
+    catch (err) { m.querySelector('#pf-err').textContent = err.message; }
+  };
+}
+
+/* ================= Perfil ================= */
+async function viewProfile(id, tab, tok) {
+  const p = await LS.getProfile(id);
+  if (tok !== renderToken) return;
+  if (!p) { app.innerHTML = `<div class="wrap"><div class="empty"><h2>No se encontró esta persona</h2><p>Puede haber sido borrada, o sus datos están en otro navegador o dispositivo.</p><a class="btn" href="#/">Ver personas</a></div></div>`; return; }
+  const [ss, rr] = await Promise.all([LS.sessionsOf(id), LS.recordsOf(id)]);
+  if (tok !== renderToken) return;
+  ss.sort(byDate); rr.sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.createdAt).localeCompare(String(b.createdAt)));
+  const age = ageOf(p);
+  const islaFit = age == null ? '' : age >= 6 && age <= 12 ? 'Pensado para su edad' : 'Pensado para 6 a 12 años: úsalo como observación';
+  const mirOk = age == null || age >= 16;
+  const mirFit = age == null ? '' : mirOk ? 'Pensado para su edad' : 'Pensado para 16 años o más';
+  const TABS = [['resumen', 'Resumen'], ['evolucion', 'Evolución'], ['sesiones', 'Sesiones', ss.length], ['clinica', 'Hipótesis y diagnósticos', rr.filter(r => r.kind !== 'nota').length]];
+  if (!TABS.some(t => t[0] === tab)) tab = 'resumen';
+  const base = '#/persona/' + encodeURIComponent(id);
+  app.innerHTML = `<div class="wrap">
+    <div class="crumbs"><a href="#/">Personas</a> / ${esc(p.code)}</div>
+    <section class="phead" style="margin-top:10px" aria-labelledby="pcode">
+      <div>
+        <h1 id="pcode">${esc(p.code)}${p.demo ? ' <span class="mtag demo" style="vertical-align:6px">datos de ejemplo</span>' : ''}</h1>
+        <div class="facts"><span>${age != null ? `${age} años` : 'Edad sin registrar'}${p.birth ? ` · nacimiento ${esc(new Date(p.birth + '-15').toLocaleDateString('es-CL', { month: 'long', year: 'numeric' }))}` : ''}</span>${p.professional ? `<span>Profesional: ${esc(p.professional)}</span>` : ''}<span>Perfil creado el ${dShort(p.createdAt)}</span></div>
+        ${p.reason ? `<p class="reason"><b>Motivo de consulta:</b> ${esc(p.reason)}</p>` : ''}
+      </div>
+      <div class="apply">
+        <a class="btn isla" href="${MOD.isla.path}?perfil=${encodeURIComponent(id)}"><span>Aplicar Isla Brillante${islaFit ? `<small>${esc(islaFit)}</small>` : ''}</span><span aria-hidden="true">→</span></a>
+        ${mirOk ? `<a class="btn mirador" href="${MOD.mirador.path}?perfil=${encodeURIComponent(id)}"><span>Aplicar Mirador${mirFit ? `<small>${esc(mirFit)}</small>` : ''}</span><span aria-hidden="true">→</span></a>` : `<span class="btn mirador" aria-disabled="true" style="opacity:.55"><span>Mirador<small>${esc(mirFit)}</small></span></span>`}
+      </div>
+      <div class="more"><button class="btn ghost small" id="editP">Editar datos</button><button class="btn ghost small" id="printP">Imprimir resumen</button><button class="btn ghost small" id="expP">Exportar esta persona</button><button class="btn ghost small" id="delP">Borrar persona</button></div>
+    </section>
+    ${openAlerts(ss).map(s => `<div class="alert" role="alert">${ICON.alert}<div><p><b>Alerta por revisar</b> · sesión de Mirador del ${dShort(s.startedAt)}. ${esc(s.summary.alerts[0].text)} A la persona se le mostraron líneas de ayuda${s.summary.alerts[0].stopped ? ' y eligió detener el cuestionario ahí' : ''}. Requiere evaluación del riesgo.</p><div class="actions"><a class="btn small" href="${MOD.mirador.path}?sesion=${encodeURIComponent(s.id)}">Ver informe</a><button class="btn small ghost" data-review="${esc(s.id)}">Marcar como revisada</button></div></div></div>`).join('')}
+    <nav class="tabs" aria-label="Secciones del perfil">${TABS.map(([k, l, n]) => `<a href="${base}/${k}" ${k === tab ? 'aria-current="page"' : ''}>${l}${n ? `<span class="n">${n}</span>` : ''}</a>`).join('')}</nav>
+    <div id="tabBody"></div>
+  </div>`;
+  $('#editP').onclick = () => profileForm(p);
+  $('#printP').onclick = () => { if (tab !== 'resumen') { location.hash = base + '/resumen'; setTimeout(() => print(), 400); } else print(); };
+  $('#expP').onclick = async () => { const d = await LS.exportAll(id); download(`lumi_${p.code.replace(/[^\w-]+/g, '_')}_${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(d, null, 2)); toast('Archivo descargado. Contiene datos clínicos: guárdalo como una ficha.'); };
+  $('#delP').onclick = async () => { if (await confirmBox(`¿Borrar a ${p.code} con sus ${ss.length} sesiones y ${rr.length} registros? No se puede deshacer.`, 'Borrar persona', { danger: true })) { await LS.deleteProfile(id); toast('Persona borrada'); location.hash = '#/'; } };
+  app.querySelectorAll('[data-review]').forEach(b => b.onclick = async () => {
+    const s = ss.find(x => x.id === b.dataset.review);
+    const m = modal(`<h2 style="margin-top:0">Marcar alerta como revisada</h2><p>Queda registrado con la fecha de hoy. La alerta seguirá visible en el informe de la sesión.</p><form class="form" id="rv"><div class="field"><label for="rv-n">Qué se hizo (opcional)</label><textarea id="rv-n" rows="3" maxlength="400" placeholder="Por ejemplo, evaluación de riesgo realizada en consulta"></textarea></div><div class="actions"><button class="btn primary" type="submit">Marcar como revisada</button><button class="btn ghost" type="button" data-no>Cancelar</button></div></form>`);
+    m.querySelector('[data-no]').onclick = m.close;
+    m.querySelector('#rv').onsubmit = async e => { e.preventDefault(); s.alertReviewed = { at: new Date().toISOString(), note: m.querySelector('#rv-n').value.trim() }; await LS.putSession(s); m.close(); toast('Alerta marcada como revisada'); route(); };
+  });
+  const body = $('#tabBody');
+  if (tab === 'resumen') tabSummary(body, p, ss, rr, base);
+  else if (tab === 'evolucion') tabEvolution(body, p, ss);
+  else if (tab === 'sesiones') tabSessions(body, p, ss);
+  else tabClinical(body, p, ss, rr);
+}
+
+function screeningCards(ss) {
+  const scr = latestScreening(ss);
+  const order = ['phq9', 'gad7', 'asrs6'];
+  const ids = Object.keys(scr).sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  if (!ids.length) return '<p class="muted" style="margin:0">Todavía no hay instrumentos con regla publicada. Aparecen al aplicar PHQ-9, GAD-7 o la plantilla ASRS v1.1 en Mirador.</p>';
+  return `<div class="scr">${ids.map(id => { const a = scr[id], x = a[a.length - 1], prev = a[a.length - 2];
+    return `<div class="scard"><div class="t">${esc(x.label)}</div><div class="v">${x.value} <small>de ${x.max}</small></div>
+      <span class="status ${x.positive ? 'pos' : 'neg'}">${x.positive ? ICON.up + 'Sobre el punto de corte' : ICON.ok + 'Bajo el punto de corte'}</span>
+      <p style="margin:2px 0 4px;font-size:14.5px">${esc(orientLine(id, x))}</p>
+      <div class="d">${dShort(x.date)}${prev ? ` · antes ${prev.value} (${dTiny(prev.date)})` : ''}</div>
+      <div class="d" style="margin-top:4px">Regla: ${esc(x.rule)}.</div></div>`; }).join('')}</div>`;
+}
+const SRC = { phq9: 'bandas de severidad de los autores del PHQ-9 (Kroenke y colegas, 2001)', gad7: 'bandas de severidad de los autores del GAD-7 (Spitzer y colegas, 2006)', asrs6: 'regla de la parte A del ASRS v1.1 (Kessler y colegas, 2005)' };
+function orientLine(id, x) {
+  if (id === 'asrs6') return x.positive ? `Según la ${SRC.asrs6}, los síntomas son consistentes con TDAH del adulto y conviene una evaluación más completa.` : `Según la ${SRC.asrs6}, no alcanza el umbral de cribado.`;
+  return `Rango de severidad ${x.band}, según las ${SRC[id]}.`;
+}
+/* Pautas propias: áreas con promedio más alto en la última sesión, sin validar. */
+function ownHighlights(ss) {
+  const last = {};
+  ss.slice().sort(byDate).forEach(s => (s.summary?.metrics || []).filter(m => m.unit === 'mean').forEach(m => { last[m.key] = Object.assign({ date: s.startedAt }, m); }));
+  return Object.values(last).filter(m => m.max && m.value / m.max >= .6).sort((a, b) => b.value / b.max - a.value / a.max).slice(0, 5);
+}
+function orientView(ss) {
+  const hi = ownHighlights(ss);
+  const hasIsla = ss.some(s => s.module === 'isla'), hasMir = ss.some(s => s.module === 'mirador');
+  return `<section class="sec" aria-labelledby="orient-h"><h2 id="orient-h">Vista orientativa por instrumento</h2>
+    <p class="note"><b>Orientativo, pendiente de validación profesional.</b> Dice en qué rango quedan los resultados según la regla publicada de cada instrumento y nombra la fuente. No es un diagnóstico: el diagnóstico lo hace el profesional con la entrevista, la observación y otros instrumentos.</p>
+    ${screeningCards(ss)}
+    <h3 style="font-size:15px;margin:18px 0 4px">Pautas y tareas propias de Lumi (sin validar)</h3>
+    ${hi.length ? `<p class="note" style="margin:0 0 6px">No tienen punto de corte ni normas. Estas son las áreas con promedio más alto en la última sesión, para orientar la entrevista:</p><ul style="margin:0;padding-left:20px;font-size:14.5px">${hi.map(m => `<li>${esc(m.label.replace(' (pauta propia)', ''))}: ${fmt(m, m.value)} <span class="sub muted">(${dTiny(m.date)})</span></li>`).join('')}</ul>` : `<p class="note" style="margin:0">${hasMir || hasIsla ? 'Ninguna área de las pautas propias tiene un promedio alto en la última sesión. Las tareas se leen en Evolución, comparando a la persona consigo misma.' : 'Aún sin datos.'}</p>`}
+    <h3 style="font-size:15px;margin:18px 0 4px">Sobre TEA y su nivel de apoyo</h3>
+    <p class="note" style="margin:0">Lumi todavía no incluye un instrumento de tamizaje de autismo con punto de corte publicado y licencia de uso, así que no indica si se alcanza un umbral de TEA. Las áreas relacionadas (lo social, lo sensorial y las rutinas en Mirador; emociones y mirada en Isla Brillante) se muestran sin validar. El nivel de apoyo (nivel 1, 2 o 3 del DSM-5-TR) lo define una evaluación clínica especializada; ningún puntaje de tamizaje lo determina.</p>
+  </section>`;
+}
+function currentConditions(rr) {
+  const by = new Map();
+  rr.filter(r => r.kind !== 'nota').forEach(r => { const k = r.condition.trim().toLowerCase(); by.set(k, r); });
+  return [...by.values()];
+}
+const KIND = { hipotesis: 'Hipótesis en estudio', diagnostico: 'Diagnóstico confirmado', descartado: 'Descartado', nota: 'Nota clínica' };
+
+function tabSummary(body, p, ss, rr, base) {
+  if (!ss.length && !rr.length) {
+    body.innerHTML = `<div class="sec empty"><h2>Sin sesiones todavía</h2><p>Aplica Isla Brillante o Mirador desde los botones de arriba. Los resultados llegan a este perfil solos, en este navegador.</p></div>`; return;
+  }
+  const cur = currentConditions(rr);
+  const S = series(ss);
+  const groups = [...new Set(S.map(x => x.group))].sort((a, b) => groupRank(a) - groupRank(b));
+  body.innerHTML = `${orientView(ss)}<div class="grid2" style="margin-top:16px">
+    <section class="sec"><h2>Hipótesis y diagnósticos</h2><p class="note">Los registra el profesional. Lumi no los asigna.</p>
+      ${cur.length ? `<ul class="list">${cur.map(r => `<li><span class="grow"><b>${esc(r.condition)}</b>${r.code ? ` <span class="sub">${esc(r.system ? r.system + ' ' : '')}${esc(r.code)}</span>` : ''}<br><span class="sub">${dShort(r.date)}${r.author ? ' · ' + esc(r.author) : ''}</span></span><span class="kind ${r.kind}">${KIND[r.kind]}</span></li>`).join('')}</ul>` : '<p class="muted" style="margin:0 0 10px">Sin registros todavía.</p>'}
+      <div class="actions"><a class="btn small" href="${base}/clinica">Ver y registrar</a></div></section>
+  <section class="sec"><h2>Sesiones recientes</h2>${sessionList(ss.slice().reverse().slice(0, 3))}<div class="actions"><a class="btn small" href="${base}/sesiones">Ver todas</a></div></section>
+  </div>
+  <section class="sec" style="margin-top:16px"><h2>Último resultado por área</h2><p class="note">Valor de la sesión más reciente de cada medida, de ambos módulos. Sin normas por edad: sirve para comparar a la persona consigo misma.</p>
+    ${groups.length ? `<div class="latest grid2" style="gap:6px 24px">${groups.map(g => `<div><h3>${esc(g)}</h3>${S.filter(x => x.group === g).map(x => { const l = x.points[x.points.length - 1]; return `<div class="mrow"><span>${esc(x.label)} <span class="mtag ${x.module}">${x.module === 'isla' ? 'Isla' : 'Mirador'}</span></span><b>${fmt(x, l.value)}</b></div>`; }).join('')}</div>`).join('')}</div>` : '<p class="muted">Sin medidas todavía.</p>'}
+    <div class="actions"><a class="btn small" href="${base}/evolucion">Ver evolución</a></div></section>`;
+  bindSessionList(body, ss);
+}
+
+function sessionList(list) {
+  if (!list.length) return '<p class="muted">Sin sesiones.</p>';
+  return `<ul class="list">${list.map(s => {
+    const al = (s.summary?.alerts || []).length;
+    return `<li><span class="grow"><span class="mtag ${s.module}">${MOD[s.module].name}</span> <b>${dShort(s.startedAt)}</b>${s.demo ? ' <span class="mtag demo">simulada</span>' : ''}<br><span class="sub">${statusOf(s)} · ${esc(sessionLine(s))}${s.summary?.age != null ? ` · ${s.summary.age} años` : ''}</span>${al ? `<br><span class="status ${s.alertReviewed ? 'neg' : 'crit'}">${ICON.alert}${s.alertReviewed ? 'Alerta revisada el ' + dTiny(s.alertReviewed.at) : 'Alerta por revisar'}</span>` : ''}</span>
+      <a class="btn small" href="${MOD[s.module].path}?sesion=${encodeURIComponent(s.id)}">Ver informe</a>
+      ${s.module === 'mirador' && !s.finishedAt ? `<a class="btn small ghost" href="${MOD.mirador.path}?sesion=${encodeURIComponent(s.id)}&retomar=1">Retomar</a>` : ''}
+      <button class="btn small ghost" data-del-s="${esc(s.id)}" aria-label="Quitar sesión del ${dShort(s.startedAt)}">Quitar</button></li>`;
+  }).join('')}</ul>`;
+}
+function bindSessionList(root, ss) {
+  root.querySelectorAll('[data-del-s]').forEach(b => b.onclick = async () => {
+    const s = ss.find(x => x.id === b.dataset.delS);
+    if (await confirmBox(`¿Quitar la sesión de ${MOD[s.module].name} del ${dShort(s.startedAt)}? No se puede deshacer.`, 'Quitar sesión', { danger: true })) { await LS.deleteSession(s.id); toast('Sesión quitada'); route(); }
+  });
+}
+
+function tabSessions(body, p, ss) {
+  body.innerHTML = `<section class="sec"><h2>Sesiones</h2><p class="note">Abre el informe completo de cada sesión en su módulo. Las notas y la pauta de observación que escribas ahí también quedan en el perfil.</p>
+    ${sessionList(ss.slice().reverse())}
+    <div class="actions"><button class="btn small ghost" id="addFile">Agregar sesión desde un archivo</button></div>
+    <p class="muted" style="font-size:13.5px;margin:8px 0 0">Sirve para sumar una sesión descargada antes como JSON desde Isla Brillante o Mirador.</p></section>`;
+  bindSessionList(body, ss);
+  $('#addFile').onclick = async () => {
+    const txt = await pickFile(); if (!txt) return;
+    let d; try { d = JSON.parse(txt); } catch (e) { toast('El archivo no es JSON'); return; }
+    const mod = moduleOf(d);
+    if (!mod) { toast('El archivo no parece una sesión de Isla Brillante o Mirador'); return; }
+    if (d.demo) { toast('Es un informe de ejemplo: no se agrega'); return; }
+    if (await LS.getSession(d.id)) { toast('Esa sesión ya está en el panel'); return; }
+    d.profileId = p.id;
+    await LS.putSession({ id: d.id, profileId: p.id, module: mod, startedAt: d.startedAt, finishedAt: d.finishedAt || null, complete: false, summary: null, data: d });
+    await summarize(mod, [d.id]);
+    toast('Sesión agregada'); route();
+  };
+}
+function moduleOf(d) {
+  if (!d || typeof d !== 'object' || typeof d.id !== 'string' || typeof d.startedAt !== 'string') return null;
+  if (Array.isArray(d.games) && d.results && typeof d.results === 'object') return 'isla';
+  if (Array.isArray(d.mods) && d.answers && typeof d.answers === 'object') return 'mirador';
+  return null;
+}
+
+/* ---------- puente con los módulos (marco oculto) ---------- */
+function runModule(mod, query) {
+  return new Promise(res => {
+    const f = document.createElement('iframe');
+    f.hidden = true; f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1;
+    const done = ok => { removeEventListener('message', on); clearTimeout(t); f.remove(); res(ok); };
+    const on = e => { if (e.source === f.contentWindow && e.data && e.data.lumi) done(true); };
+    const t = setTimeout(() => done(false), 20000);
+    addEventListener('message', on);
+    f.src = `${MOD[mod].path}?${query}`;
+    document.body.appendChild(f);
+  });
+}
+const summarize = (mod, ids) => runModule(mod, 'resumir=' + encodeURIComponent(ids.join(',')));
+
+/* ================= Evolución ================= */
+let evoFilter = 'todos';
+function tabEvolution(body, p, ss) {
+  const all = series(ss);
+  if (!all.length) { body.innerHTML = `<div class="sec empty"><h2>Sin datos para graficar</h2><p>La evolución aparece cuando hay sesiones con resultados.</p></div>`; return; }
+  body.innerHTML = `<div class="toolbar"><div class="chips" role="group" aria-label="Módulo">${[['todos', 'Ambos módulos'], ['isla', 'Isla Brillante'], ['mirador', 'Mirador']].map(([k, l]) => `<button class="chip" data-m="${k}" aria-pressed="${evoFilter === k}">${l}</button>`).join('')}</div></div>
+    <p class="muted" style="margin:0 0 16px;font-size:14px">Cada gráfico es una medida a lo largo de las sesiones. La línea punteada marca el punto de corte publicado, solo en los instrumentos que lo tienen. Las tareas y pautas propias no tienen normas: compara a la persona consigo misma y considera la edad, el contexto y la versión aplicada en cada sesión.</p>
+    <div id="evo"></div>`;
+  const draw = () => {
+    const S = all.filter(x => evoFilter === 'todos' || x.module === evoFilter);
+    const groups = [...new Set(S.map(x => x.group))].sort((a, b) => groupRank(a) - groupRank(b));
+    $('#evo').innerHTML = groups.map(g => `<section class="egroup"><h2>${esc(g)}</h2><div class="charts">${S.filter(x => x.group === g).map(chartCard).join('')}</div></section>`).join('') || '<p class="muted">Este módulo no tiene sesiones con esta persona.</p>';
+    bindTips($('#evo'));
+  };
+  body.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { evoFilter = b.dataset.m; body.querySelectorAll('[data-m]').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); });
+  draw();
+}
+function niceDomain(x) {
+  const vals = x.points.map(p => p.value).concat(x.cutoff != null ? [x.cutoff] : []);
+  if (x.unit === 'pct') return [0, Math.max(1, ...vals) > 1 ? Math.max(...vals) : 1];
+  if (x.max != null) return [0, x.max];
+  if (x.unit === 'n') return [0, Math.max(9, ...vals)];
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  if (x.unit === 'ms') { lo = Math.max(0, Math.floor(lo * .85 / 50) * 50); hi = Math.ceil(hi * 1.1 / 50) * 50; }
+  else { const pad = (hi - lo) * .2 || Math.abs(hi) * .2 || 1; lo = Math.min(0, lo - pad); hi = hi + pad; }
+  if (hi === lo) hi = lo + 1;
+  return [lo, hi];
+}
+let chartId = 0;
+function chartCard(x) {
+  const W = 320, H = 150, L = 40, R = 14, T = 12, B = 24;
+  const pts = x.points, n = pts.length, last = pts[n - 1], first = pts[0];
+  const [lo, hi] = niceDomain(x);
+  const t0 = new Date(first.date).getTime(), t1 = new Date(last.date).getTime();
+  const X = d => n === 1 || t1 === t0 ? L + (W - L - R) / 2 : L + (new Date(d).getTime() - t0) / (t1 - t0) * (W - L - R);
+  const Y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+  const ticks = [lo, (lo + hi) / 2, hi];
+  const tickLbl = v => x.unit === 'pct' ? Math.round(v * 100) + '%' : x.unit === 'ms' ? Math.round(v) : (x.unit === 'ratio' || x.unit === 'num') ? nf2.format(v) : nf1.format(v);
+  const id = 'c' + (++chartId);
+  const path = pts.map((p, i) => `${i ? 'L' : 'M'}${X(p.date).toFixed(1)} ${Y(p.value).toFixed(1)}`).join(' ');
+  const ref = x.cutoff != null ? `<g class="ref"><line x1="${L}" x2="${W - R}" y1="${Y(x.cutoff)}" y2="${Y(x.cutoff)}"/><text x="${W - R}" y="${Y(x.cutoff) - 4}" text-anchor="end">Corte ${x.cutoff}</text></g>` : '';
+  const delta = n > 1 ? `<small>${fmtDelta(x, last.value - first.value)} desde ${dTiny(first.date)}</small>` : '<small>una sesión</small>';
+  return `<figure class="chart" style="margin:0">
+    <figcaption><div class="ct">${esc(x.label)} <span class="mtag ${x.module}">${x.module === 'isla' ? 'Isla' : 'Mirador'}</span></div><div class="cv">${fmt(x, last.value)}${delta}</div></figcaption>
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-labelledby="${id}-d"><desc id="${id}-d">${esc(x.label)}: ${pts.map(p => `${dShort(p.date)}, ${fmt(x, p.value)}`).join('; ')}.</desc>
+      <g class="grid">${ticks.map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}"/>`).join('')}</g>
+      <g class="axis">${ticks.map(v => `<text x="${L - 6}" y="${Y(v) + 3.5}" text-anchor="end">${tickLbl(v)}</text>`).join('')}
+        <text x="${X(first.date)}" y="${H - 6}" text-anchor="${n === 1 ? 'middle' : 'start'}">${dTiny(first.date)}</text>${n > 1 ? `<text x="${X(last.date)}" y="${H - 6}" text-anchor="end">${dTiny(last.date)}</text>` : ''}</g>
+      ${ref}
+      ${n > 1 ? `<path class="ln" d="${path}"/>` : ''}
+      ${pts.map(p => `<circle class="hit" cx="${X(p.date)}" cy="${Y(p.value)}" r="13" tabindex="0" data-tip="${esc(dShort(p.date))}|${esc(fmt(x, p.value))}"><title>${esc(dShort(p.date))}: ${esc(fmt(x, p.value))}</title></circle><circle class="pt" cx="${X(p.date)}" cy="${Y(p.value)}" r="4.5"/>`).join('')}
+    </svg>
+    <details><summary>Ver tabla</summary><table><thead><tr><th>Fecha</th><th>Valor</th></tr></thead><tbody>${pts.slice().reverse().map(p => `<tr><td>${dShort(p.date)}</td><td>${fmt(x, p.value)}</td></tr>`).join('')}</tbody></table></details>
+  </figure>`;
+}
+function bindTips(root) {
+  const tip = $('#tip');
+  const showTip = el => { const [d, v] = el.dataset.tip.split('|'); tip.innerHTML = `<b>${esc(v)}</b>${esc(d)}`; tip.hidden = false; const r = el.getBoundingClientRect(); const tw = tip.offsetWidth; tip.style.left = Math.min(innerWidth - tw - 8, Math.max(8, r.left + r.width / 2 - tw / 2)) + 'px'; tip.style.top = Math.max(8, r.top - tip.offsetHeight - 6) + 'px'; el.querySelector('title')?.remove(); };
+  const hide = () => { tip.hidden = true; };
+  root.querySelectorAll('.hit').forEach(el => { el.addEventListener('pointerenter', () => showTip(el)); el.addEventListener('pointerleave', hide); el.addEventListener('focus', () => showTip(el)); el.addEventListener('blur', hide); el.addEventListener('click', () => showTip(el)); });
+  addEventListener('scroll', hide, { passive: true, once: true });
+}
+
+/* ================= Hipótesis y diagnósticos ================= */
+const SUGGEST = ['TDAH, presentación combinada', 'TDAH, presentación predominante con falta de atención', 'TDAH, presentación predominante hiperactiva/impulsiva', 'Trastorno del espectro autista', 'Trastorno depresivo mayor', 'Trastorno de ansiedad generalizada', 'Trastorno específico del aprendizaje', 'Trastorno del desarrollo de la coordinación'];
+function tabClinical(body, p, ss, rr) {
+  const conds = new Map();
+  rr.filter(r => r.kind !== 'nota').forEach(r => { const k = r.condition.trim().toLowerCase(); if (!conds.has(k)) conds.set(k, []); conds.get(k).push(r); });
+  const notes = rr.filter(r => r.kind === 'nota');
+  body.innerHTML = `<section class="sec" style="margin-bottom:16px"><h2>Cómo se usa</h2><p class="note" style="margin:0">Lumi no asigna diagnósticos ni prediagnósticos. Aquí registras tus <b>hipótesis diagnósticas</b> (lo que está en estudio) y, cuando corresponda, los <b>diagnósticos</b> que confirmas o descartas, con su fundamento y las sesiones que lo respaldan. Cada cambio queda en el historial con su fecha.</p>
+      <div class="actions"><button class="btn primary" id="addRec">Registrar hipótesis o diagnóstico</button><button class="btn ghost" id="addNote">Agregar nota clínica</button></div></section>
+    ${conds.size ? [...conds.values()].map(list => { const cur = list[list.length - 1]; return `<div class="cond"><div class="cond-h"><h3>${esc(cur.condition)}</h3><span class="kind ${cur.kind}">${KIND[cur.kind]}</span><button class="btn small ghost" data-next="${esc(cur.id)}">Actualizar estado</button></div>
+      <ul class="hist">${list.slice().reverse().map(recItem).join('')}</ul></div>`; }).join('') : '<div class="sec empty" style="padding:22px"><p style="margin:0">Todavía no hay hipótesis ni diagnósticos registrados para esta persona.</p></div>'}
+    ${notes.length ? `<section class="sec" style="margin-top:16px"><h2>Notas clínicas</h2><ul class="hist" style="margin-top:8px">${notes.slice().reverse().map(recItem).join('')}</ul></section>` : ''}`;
+  $('#addRec').onclick = () => recordForm(p, ss, { kind: 'hipotesis' });
+  $('#addNote').onclick = () => recordForm(p, ss, { kind: 'nota' });
+  body.querySelectorAll('[data-next]').forEach(b => b.onclick = () => { const r = rr.find(x => x.id === b.dataset.next); recordForm(p, ss, { kind: r.kind === 'hipotesis' ? 'diagnostico' : r.kind, condition: r.condition, system: r.system, code: r.code, sessionIds: r.sessionIds }); });
+  body.querySelectorAll('[data-edit-r]').forEach(b => b.onclick = () => recordForm(p, ss, rr.find(x => x.id === b.dataset.editR)));
+  body.querySelectorAll('[data-del-r]').forEach(b => b.onclick = async () => { if (await confirmBox('¿Borrar este registro del historial?', 'Borrar', { danger: true })) { await LS.deleteRecord(b.dataset.delR); route(); } });
+  function recItem(r) {
+    const linked = (r.sessionIds || []).map(id => ss.find(s => s.id === id)).filter(Boolean);
+    return `<li><div><span class="kind ${r.kind}">${KIND[r.kind]}</span> <b>${dShort(r.date)}</b>${r.code ? ` · ${esc(r.system || '')} ${esc(r.code)}` : ''}${r.author ? ` · ${esc(r.author)}` : ''}${r.demo ? ' <span class="mtag demo">ejemplo</span>' : ''}</div>
+      ${r.kind === 'nota' && r.condition ? `<div><b>${esc(r.condition)}</b></div>` : ''}${r.basis ? `<p class="basis">${esc(r.basis)}</p>` : ''}
+      ${linked.length ? `<div class="sub">Sesiones: ${linked.map(s => `<a href="${MOD[s.module].path}?sesion=${encodeURIComponent(s.id)}">${MOD[s.module].name} ${dTiny(s.startedAt)}</a>`).join(', ')}</div>` : ''}
+      <div class="actions" style="margin-top:4px"><button class="btn small ghost" data-edit-r="${esc(r.id)}">Editar</button><button class="btn small ghost" data-del-r="${esc(r.id)}">Borrar</button></div></li>`;
+  }
+}
+function recordForm(p, ss, r) {
+  const isNote = r.kind === 'nota';
+  const today = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+  const m = modal(`<h2 style="margin-top:0">${r.id ? 'Editar registro' : isNote ? 'Nota clínica' : 'Hipótesis o diagnóstico'}</h2>
+    <form class="form" id="rf">
+      ${isNote ? '<input type="hidden" name="kind" value="nota">' : `<fieldset><legend>Estado</legend><div class="radios">${['hipotesis', 'diagnostico', 'descartado'].map(k => `<label><input type="radio" name="kind" value="${k}" ${r.kind === k ? 'checked' : ''}> <span>${KIND[k]}<small>${k === 'hipotesis' ? 'Lo que estás evaluando. Algunos equipos lo llaman prediagnóstico.' : k === 'diagnostico' ? 'Tu diagnóstico clínico, con su fundamento.' : 'Se evaluó y no se confirma.'}</small></span></label>`).join('')}</div></fieldset>`}
+      <div class="field"><label for="rf-c">${isNote ? 'Título (opcional)' : 'Condición'}</label><input id="rf-c" maxlength="120" ${isNote ? '' : 'required'} list="sugg" value="${esc(r.condition || '')}"><datalist id="sugg">${SUGGEST.map(s => `<option value="${esc(s)}">`).join('')}</datalist></div>
+      ${isNote ? '' : `<div class="row2"><div class="field"><label for="rf-sys">Clasificación</label><select id="rf-sys">${['', 'CIE-11', 'CIE-10', 'DSM-5-TR'].map(x => `<option value="${x}" ${(r.system || '') === x ? 'selected' : ''}>${x || 'Sin código'}</option>`).join('')}</select></div><div class="field"><label for="rf-code">Código</label><input id="rf-code" maxlength="20" value="${esc(r.code || '')}" placeholder="Opcional"></div></div>`}
+      <div class="row2"><div class="field"><label for="rf-d">Fecha</label><input id="rf-d" type="date" required value="${esc(r.date || today)}"></div><div class="field"><label for="rf-a">Profesional</label><input id="rf-a" maxlength="60" value="${esc(r.author || p.professional || '')}"></div></div>
+      <div class="field"><label for="rf-b">${isNote ? 'Nota' : 'Fundamento'}</label><textarea id="rf-b" rows="4" maxlength="2000" ${isNote ? 'required' : ''} placeholder="${isNote ? '' : 'Entrevista, observación, instrumentos y criterios considerados'}">${esc(r.basis || '')}</textarea></div>
+      ${ss.length ? `<fieldset><legend>Sesiones que lo respaldan</legend><div class="checks">${ss.slice().reverse().map(s => `<label><input type="checkbox" value="${esc(s.id)}" ${(r.sessionIds || []).includes(s.id) ? 'checked' : ''}> ${MOD[s.module].name}, ${dShort(s.startedAt)}</label>`).join('')}</div></fieldset>` : ''}
+      <div class="actions"><button class="btn primary" type="submit">Guardar</button><button class="btn ghost" type="button" data-no>Cancelar</button></div>
+    </form>`, { wide: true });
+  m.querySelector('[data-no]').onclick = m.close;
+  m.querySelector('#rf').onsubmit = async e => {
+    e.preventDefault();
+    const kind = isNote ? 'nota' : (m.querySelector('input[name=kind]:checked')?.value || 'hipotesis');
+    const o = Object.assign({}, r.id ? r : {}, { profileId: p.id, kind, condition: m.querySelector('#rf-c').value.trim(), system: m.querySelector('#rf-sys')?.value || '', code: m.querySelector('#rf-code')?.value.trim() || '', date: m.querySelector('#rf-d').value, author: m.querySelector('#rf-a').value.trim(), basis: m.querySelector('#rf-b').value.trim(), sessionIds: [...m.querySelectorAll('.checks input:checked')].map(i => i.value) });
+    await LS.saveRecord(o); m.close(); toast('Registro guardado'); route();
+  };
+}
+
+/* ================= Datos y respaldo ================= */
+const LEGACY = [['isla', 'islaBrillante.sessions.v1'], ['mirador', 'mirador.sessions.v1']];
+function legacySessions() { const out = []; LEGACY.forEach(([mod, k]) => { try { JSON.parse(localStorage.getItem(k) || '[]').forEach(s => { if (moduleOf(s) === mod && !s.demo) out.push([mod, s]); }); } catch (e) {} }); return out; }
+async function viewData(tok) {
+  const [profiles, sessions] = await Promise.all([LS.listProfiles(), LS.listSessions()]);
+  if (tok !== renderToken) return;
+  const known = new Set(sessions.map(s => s.id));
+  const legacy = legacySessions().filter(([, s]) => !known.has(s.id));
+  const hasDemo = profiles.some(p => p.demo);
+  app.innerHTML = `<div class="wrap">
+    <div class="page-head"><div><h1>Datos y respaldo</h1><p>Todo lo que ves en el panel vive solo en este navegador, en este dispositivo. No hay servidor ni cuentas, y nada se envía por internet.</p></div></div>
+    <div class="datablock">
+      <section class="sec"><h2>Respaldo</h2><p class="note">Si se borran los datos del navegador, se pierden los perfiles. Descarga un respaldo con frecuencia y guárdalo donde tu institución guarda sus fichas clínicas: contiene datos clínicos. El mismo archivo sirve para llevar los datos a otro dispositivo.</p>
+        <div class="actions"><button class="btn primary" id="exp">Descargar respaldo completo</button><button class="btn ghost" id="imp">Importar un respaldo</button></div>
+        <p class="muted" style="font-size:13.5px;margin:10px 0 0">${profiles.length} personas y ${sessions.length} sesiones en este navegador. Al importar se suman los datos; si un elemento ya existe, se conserva la versión más reciente.</p></section>
+      ${legacy.length ? `<section class="sec"><h2>Sesiones guardadas antes en los módulos</h2><p class="note">Hay ${legacy.length} sesión(es) guardadas en Isla Brillante o Mirador fuera del panel. Se pueden pasar a perfiles: se agrupan por código y, si ya existe una persona con ese código, se suman a ella. Las copias originales quedan donde estaban.</p><div class="actions"><button class="btn" id="mig">Pasar ${legacy.length} sesión(es) al panel</button></div></section>` : ''}
+      <section class="sec"><h2>Datos de ejemplo</h2><p class="note">Tres personas ficticias con sesiones simuladas, para conocer el panel o mostrarlo al equipo. Se marcan como ejemplo y se pueden quitar sin tocar tus datos.</p>
+        <div class="actions">${hasDemo ? '<button class="btn ghost" id="rmDemo">Quitar datos de ejemplo</button>' : '<button class="btn" id="demo">Cargar datos de ejemplo</button>'}</div></section>
+      <section class="sec danger-zone"><h2>Borrar todo</h2><p class="note">Borra todas las personas, sesiones y registros del panel en este navegador. Descarga un respaldo antes si lo vas a necesitar.</p><div class="actions"><button class="btn danger" id="wipe">Borrar todos los datos del panel</button></div></section>
+    </div></div>`;
+  $('#exp').onclick = async () => { const d = await LS.exportAll(); download(`lumi_respaldo_${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(d, null, 2)); toast('Respaldo descargado'); };
+  $('#imp').onclick = async () => { const t = await pickFile(); if (!t) return; try { const n = await LS.importAll(t); toast(`Importado: ${n.profiles} personas, ${n.sessions} sesiones, ${n.records} registros`); route(); } catch (e) { toast(e.message || 'No se pudo importar'); } };
+  $('#mig') && ($('#mig').onclick = () => migrate(legacy));
+  $('#demo') && ($('#demo').onclick = loadDemo);
+  $('#rmDemo') && ($('#rmDemo').onclick = async () => { await LS.clearDemo(); toast('Datos de ejemplo quitados'); route(); });
+  $('#wipe').onclick = async () => { if (await confirmBox('¿Borrar todas las personas, sesiones y registros del panel en este navegador? No se puede deshacer.', 'Borrar todo', { danger: true })) { await LS.clearAll(); toast('Datos del panel borrados'); location.hash = '#/'; } };
+}
+async function migrate(legacy) {
+  const busy = modal('<p style="margin:0;font-weight:700">Pasando sesiones al panel…</p>');
+  const profiles = await LS.listProfiles();
+  const ids = { isla: [], mirador: [] };
+  for (const [mod, s] of legacy) {
+    const code = String(s.alias || 'Sin código').trim() || 'Sin código';
+    let p = profiles.find(x => x.code.toLowerCase() === code.toLowerCase());
+    if (!p) { p = await LS.saveProfile({ code, birth: '', reason: '', professional: s.evaluator || '' }); profiles.push(p); }
+    s.profileId = p.id;
+    await LS.putSession({ id: s.id, profileId: p.id, module: mod, startedAt: s.startedAt, finishedAt: s.finishedAt || null, complete: false, summary: null, data: s });
+    ids[mod].push(s.id);
+  }
+  for (const mod of ['isla', 'mirador']) for (let i = 0; i < ids[mod].length; i += 20) await summarize(mod, ids[mod].slice(i, i + 20));
+  busy.close(); toast('Sesiones pasadas al panel'); location.hash = '#/';
+}
+async function loadDemo() {
+  const busy = modal('<p style="margin:0;font-weight:700">Creando datos de ejemplo…</p><p class="muted" style="margin:6px 0 0">Unos segundos.</p>');
+  const y = new Date().getFullYear(), mm = String(new Date().getMonth() + 1).padStart(2, '0');
+  const mk = o => LS.saveProfile(Object.assign({ demo: true, professional: 'Equipo de ejemplo' }, o));
+  const n = await mk({ code: 'N-014', birth: `${y - 9}-03`, reason: 'Derivación del colegio por dificultades para mantener la atención en clases y terminar tareas. Datos simulados.' });
+  const a = await mk({ code: 'A-021', birth: `${y - 29}-${mm}`, reason: 'Consulta por olvidos, desorganización en el trabajo y cansancio después de reuniones. Datos simulados.' });
+  const j = await mk({ code: 'J-007', birth: `${y - 17}-01`, reason: 'Adolescente que consulta por inquietud y dificultades sociales en el liceo. Datos simulados.' });
+  await runModule('isla', 'ejemplo=' + encodeURIComponent(n.id));
+  await runModule('mirador', 'ejemplo=' + encodeURIComponent(a.id));
+  await runModule('isla', 'ejemplo=' + encodeURIComponent(j.id));
+  await runModule('mirador', 'ejemplo=' + encodeURIComponent(j.id));
+  const ss = await LS.sessionsOf(a.id); ss.sort(byDate);
+  const d = k => new Date(Date.now() - k * 864e5).toISOString().slice(0, 10);
+  await LS.saveRecord({ demo: true, profileId: a.id, kind: 'hipotesis', condition: 'TDAH, presentación predominante con falta de atención', system: '', code: '', date: d(190), author: 'Equipo de ejemplo', basis: 'Relato de dificultades de atención desde la infancia, ASRS-6 sobre el corte y autorreporte alto en atención y organización. Falta entrevista a un familiar. Texto simulado.', sessionIds: ss.slice(0, 1).map(s => s.id) });
+  await LS.saveRecord({ demo: true, profileId: a.id, kind: 'nota', condition: 'Seguimiento', date: d(100), author: 'Equipo de ejemplo', basis: 'Se conversó la alerta del PHQ-9 en consulta. Texto simulado.', sessionIds: [] });
+  await LS.saveRecord({ demo: true, profileId: n.id, kind: 'hipotesis', condition: 'TDAH, presentación combinada', date: d(230), author: 'Equipo de ejemplo', basis: 'Observación en sesión e informe del colegio. Pendiente pauta para profesores. Texto simulado.', sessionIds: [] });
+  busy.close(); toast('Datos de ejemplo listos'); location.hash = '#/'; route();
+}
+
+route();
+})();
+</script>
+</body>
+</html>

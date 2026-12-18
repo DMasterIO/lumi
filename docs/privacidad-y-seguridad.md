@@ -5,7 +5,11 @@
 - Lumi no tiene servidor, base de datos ni cuentas. Todo ocurre en el navegador del dispositivo donde se abre.
 - Ninguna respuesta, tiempo de reacción ni resultado se envía por internet.
 - El profesional ingresa un **código**, no el nombre de la persona. Los formularios lo piden así.
-- Guardar sesiones en el navegador es opcional y se marca al iniciar. Se guardan en el almacenamiento local del navegador (`localStorage`), hasta 40 sesiones en Isla Brillante, y se pueden borrar desde la misma pantalla.
+- El panel guarda perfiles, sesiones y registros clínicos en el navegador, en IndexedDB (base `lumi`). Se pueden borrar por persona o por completo desde **Datos y respaldo**.
+- Usados sin perfil, los módulos pueden guardar sesiones en el almacenamiento local (`localStorage`), como en la versión 0.1. Es opcional y se marca al iniciar.
+- El respaldo del panel es un archivo JSON con datos clínicos. Hay que guardarlo como una ficha clínica.
+- Para calcular datos de ejemplo o resumir sesiones importadas, el panel abre los módulos en un marco oculto de la misma carpeta. Todo ocurre en el dispositivo.
+- Los perfiles piden mes y año de nacimiento, no la fecha completa, y el repositorio solo contiene datos ficticios.
 - El informe se descarga como archivo (HTML, CSV o JSON). Desde ese momento, su resguardo queda a cargo del profesional, como cualquier ficha clínica.
 
 ### Única conexión externa
@@ -30,6 +34,7 @@ El ítem 9 del PHQ-9 pregunta por pensamientos de que estaría mejor muerto o de
    - Si está en otro país, le indica llamar al número de emergencias local.
 3. La persona puede elegir seguir con el cuestionario o parar ahí.
 4. El informe del profesional muestra una **alerta destacada al inicio**, con la respuesta marcada.
+5. En el panel, la alerta aparece en la lista de personas y en el perfil hasta que el profesional la marca como revisada, con fecha y nota opcional.
 
 Lo que esta alerta **no** hace:
 

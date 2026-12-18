@@ -1,5 +1,7 @@
 # Qué mide cada módulo
 
+El panel que reúne los resultados de ambos módulos por persona se describe en [panel.md](panel.md).
+
 Este documento describe qué presenta cada módulo, qué registra y en qué paradigma o instrumento se apoya. Ninguna medida de Lumi tiene normas por edad ni puntos de corte propios.
 
 ## Isla Brillante (6 a 12 años)
