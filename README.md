@@ -33,6 +33,8 @@ Los módulos siguen funcionando sueltos, sin perfil. Para conocer el panel sin d
 
 | Documento | Contenido |
 |---|---|
+| [docs/guia-para-profesionales.md](docs/guia-para-profesionales.md) | Guía corta para quienes revisan Lumi: qué es, cómo probarlo, qué mirar en el informe y cómo enviar comentarios. |
+| [docs/pendientes-para-validacion.md](docs/pendientes-para-validacion.md) | Lo que falta antes de la revisión y antes de un estudio, y quién lo hace. |
 | [docs/panel.md](docs/panel.md) | Perfiles, evolución, vista orientativa por instrumento, registros clínicos y respaldo. |
 | [docs/modulos.md](docs/modulos.md) | Qué mide cada tarea y cada escala, qué registra y en qué se basa. |
 | [docs/instrumentos-y-licencias.md](docs/instrumentos-y-licencias.md) | Estado de licencia de cada instrumento incluido o considerado. |
